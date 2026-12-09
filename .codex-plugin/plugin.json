@@ -1,6 +1,6 @@
 {
   "name": "little-snitch",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Read the Little Snitch firewall on a Mac: rules, traffic and its log. Changes need a registration of your own.",
   "author": {
     "name": "Orhan Said",
