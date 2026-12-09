@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.1 (2026-12-09)
+
+Fixed:
+
+- The bundled `cross-spawn` is 7.1.2 instead of 7.0.6, which `npm audit` reported as critical for three command and argument injection advisories that affect Windows only. The server runs on macOS only, so it was not exposed, but `npm audit --omit=dev` and CI failed on it. The SDK's own range already allowed the fixed version, so only the lockfile changed.
+
+Changed:
+
+- Removed the unused `modelCacheMs` setting. The age a read accepts has always come from `READ_CACHE_MS` (15 seconds), so nothing changes in behavior.
+
 ## 0.2.0 (2026-11-25)
 
 - A plugin for Claude Code and Codex. The npm package now holds both plugin manifests, and the repository holds a marketplace for each client, so one install brings the server and the skill. The plugin's server starts read-only. In Claude Code, a plugin option names the changes the assistant may make.
