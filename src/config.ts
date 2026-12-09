@@ -24,7 +24,6 @@ export interface Config {
    * and no environment variable moves it.
    */
   readonly lockFile: string;
-  readonly modelCacheMs: number;
   /** Time allowed for a command that may wait on a person at an approval prompt. */
   readonly interactiveTimeoutMs: number;
   readonly commandTimeoutMs: number;
@@ -158,7 +157,6 @@ export function loadConfig(env: Readonly<Record<string, string | undefined>>, ar
     ),
     dataDir,
     lockFile: SYSTEM_LOCK_FILE,
-    modelCacheMs: 15_000,
     interactiveTimeoutMs: 5 * 60_000,
     commandTimeoutMs: 60_000,
     settleMs: 60_000,
