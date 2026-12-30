@@ -1,6 +1,8 @@
 # little-snitch-mcp-server
 
 [![little-snitch-mcp-server on Glama](https://glama.ai/mcp/servers/Orhan-Said/little-snitch-mcp-server/badges/score.svg)](https://glama.ai/mcp/servers/Orhan-Said/little-snitch-mcp-server)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-orhan-said-little-snitch-mcp-server-944d1ca5/badge.svg)](https://www.tensorblock.co/mcp/servers/github-orhan-said-little-snitch-mcp-server-944d1ca5)
+
 
 An MCP server for the [Little Snitch](https://obdev.at/littlesnitch) firewall on macOS. With it, an assistant such as Claude can read your firewall rules and traffic history. If you allow it, the assistant can also switch profiles and rule groups, and add, change or remove rules.
 
