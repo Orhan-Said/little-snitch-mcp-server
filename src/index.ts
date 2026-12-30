@@ -15,15 +15,16 @@ async function main(): Promise<void> {
     process.stdout.write(`${SERVER_VERSION}\n`);
     return;
   }
-  if (process.platform !== 'darwin') {
+  const config = loadConfig(process.env, argv, os.homedir());
+  if (process.platform !== 'darwin' && !config.listToolsOnly) {
     throw new ConfigError('Little Snitch runs on macOS only, so this server does too.');
   }
-  const config = loadConfig(process.env, argv, os.homedir());
   const server = createServer(createContext(config));
   // stdout carries the MCP protocol, so anything for a person goes to stderr.
-  process.stderr.write(
-    `${SERVER_NAME} ${SERVER_VERSION}: root access "${config.elevation}", changes allowed: ${config.allow.size === 0 ? 'none (read-only)' : [...config.allow].sort().join(', ')}\n`,
-  );
+  const mode = config.listToolsOnly
+    ? 'lists its tools and runs none of them'
+    : `root access "${config.elevation}", changes allowed: ${config.allow.size === 0 ? 'none (read-only)' : [...config.allow].sort().join(', ')}`;
+  process.stderr.write(`${SERVER_NAME} ${SERVER_VERSION}: ${mode}\n`);
   await server.connect(new StdioServerTransport());
 }
 

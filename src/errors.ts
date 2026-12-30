@@ -13,6 +13,7 @@ export type ErrorKind =
   | 'cli-failed'
   | 'timeout'
   | 'capability-disabled'
+  | 'list-tools-only'
   | 'invalid-input'
   | 'not-found'
   | 'ambiguous'

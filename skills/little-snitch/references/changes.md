@@ -60,6 +60,7 @@ A failed call returns `{ "error": { "kind", "message", "remedy", "details" } }`:
 | `elevation-cancelled` | The person cancelled the dialog or the prompt. | Do not retry unless they ask. |
 | `elevation-failed`, `cli-failed`, `unexpected-output` | The tool failed or answered in a way the server does not know. | Report the message. Do not retry in a loop. |
 | `capability-disabled` | Little Snitch's own Security switch ("Allow Rule Editing" or "Allow Profile Switching") is off for this user, or could not be read. | The person switches it on in Little Snitch, Settings, Security, or makes the change in Little Snitch. A kind of change they did not allow has no tool at all. |
+| `list-tools-only` | The server was started with `--list-tools-only`, so it runs no tool, reading included. | Pass the remedy on. The person removes the option or its environment variable. |
 | `invalid-input` | An input was wrong, the rule would copy another rule, or the dialog could not show the rule exactly (a remote list too long, invisible characters). | Read the message. Fix the input, or tell the person to change that rule in Little Snitch itself. |
 | `not-found`, `ambiguous` | A ref is stale, or a name matched nothing or more than one. | List again and use the exact ref or name. |
 | `protected` | A protected or factory rule. | The person can change it in Little Snitch itself. |
