@@ -4,7 +4,7 @@ What the person needs, how the server gets installed, and what to do when the to
 
 ## Requirements
 
-- macOS with Little Snitch 6. The server was built against 6.5.
+- macOS with Little Snitch 6. The server was built against 6.5 and has also run on 6.6.
 - Node.js 22.12 or newer, as `node` on the PATH of the agent app.
 - An administrator account on the Mac.
 - In Little Snitch: Settings, Security, "Allow access via Terminal" switched on, in the group "Other". Little Snitch keeps it off by default because its command-line tool can change the firewall.

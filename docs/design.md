@@ -189,6 +189,15 @@ What it added:
 - Little Snitch rewrote `developerTeamNames` and `knownNEs` when the rule was added, and `knownNEs` when it was removed. The results named them.
 - Rules also carry the fields `approved`, `owner`, `hidden` and `factoryHelpText`. The server shows them and does not interpret them. No rule had a remote field other than the four the server knows.
 
+## What Little Snitch 6.6 showed
+
+On 2026-12-30 the owner ran `npm run live-check` and then `npm run live-check -- --write-only` with 0.2.2, on Little Snitch 6.6 and macOS 27.2. Both passed on the first attempt.
+
+- The top-level sections, the rule, group and user fields, and the values of action, direction and origin were ones already seen on 6.5. The key names were compared with a backup from 6.5.
+- The two exports, with and without `-u`, were again identical in every part.
+- The test rule came back as sent, and every other rule, group and profile was unchanged. Little Snitch rewrote no section when the rule was added, and `knownNEs` when it was removed.
+- The user preferences have one new key, `pidOfLSCShowingEndpointSecuritySetup`. It was 0 before and after the rule was added. From its name it holds the process id of an open window, like `pidOfLSCShowingWelcomeWindow`. If it changed during a change, the strict comparison would undo that change for no reason, so 0.2.3 leaves it out of the comparison. It was not seen to change.
+
 ## Plugin and skill
 
 Added for 0.2.0, so that one install gives Claude Code or Codex the server and instructions for using it. The layout follows the [rea](https://github.com/morluto/rea) project, where the npm package is the plugin.
@@ -238,12 +247,12 @@ Not run: a model session in either client calling a tool through the plugin, and
 - Whether `-u <uid>` keeps a restore from adding a record for root. It is the documented purpose of the option, and a restore with it works, but the record already existed when the fix ran.
 - Whether a restore changes anything else outside the rule list on its own. If it does, the change is undone and the error names the part or the preference key.
 - Whether Little Snitch respells a rule in a way `tolerantKey` in `src/model/rules.ts` does not expect. For a simple host rule it does not.
-- Whether reading and changing rules work on Little Snitch 6.6 as they do on 6.5. On 6.6 only `get_status` and `get_log` have run.
-- How `update_rule`, `restore_backup` and the two switch tools behave on a real Little Snitch. Only `add_rule` and `remove_rule` have run there.
+- Whether `pidOfLSCShowingEndpointSecuritySetup` changes while Little Snitch runs, as its name suggests.
+- How `update_rule`, `restore_backup` and the two switch tools behave on a real Little Snitch. Only `add_rule` and `remove_rule` have run there, on 6.5 and on 6.6.
 - Which key holds the active profile, and what profiles look like.
 - Whether macOS shows a prompt of about 1,000 characters whole in the administrator dialog.
 - Whether a command started by the administrator dialog keeps running when `osascript` is killed. Without administrator rights it does. The server now assumes that it does.
 - Whether such a command always shows in the list of running programs with the tool's path and its command, as it does for the processes this was tried with.
 - What `knownNEs` and `developerTeamNames` hold, and whether `knownNEs` affects filtering.
-- How Little Snitch writes the two Security switches when they are off, and whether every version writes them at all. On 6.5 they are numbers and were seen switched on. The server reads the common forms of yes and no.
+- How Little Snitch writes the two Security switches when they are off, and whether every version writes them at all. On 6.5 and 6.6 they are numbers and were seen switched on. The server reads the common forms of yes and no.
 - Whether two macOS users can share the lock file in practice. The file is readable by all, and `lockf` locks a file it can only read, but only one user was tried.

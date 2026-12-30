@@ -29,15 +29,17 @@ export const LITTLE_SNITCH_OWNED_SECTIONS = [
 /**
  * Preference keys that hold no policy and that Little Snitch rewrites while it
  * runs: the process id of an open window, the time of its last address
- * database check, the map position of the Network Monitor. The first three
- * were chosen from their names in a real 6.5 configuration, not from watching
- * them change. The map position was seen to change: a restore wrote it back
- * under a key that starts with a small letter, so both spellings are listed.
+ * database check, the map position of the Network Monitor. The first four
+ * were chosen from their names in a real configuration, not from watching them
+ * change. The setup window's process id is new in 6.6, the other three are from
+ * 6.5. The map position was seen to change: a restore wrote it back under a key
+ * that starts with a small letter, so both spellings are listed.
  * Names are compared exactly, letter case included.
  * A difference in them alone is not a difference in the firewall.
  */
 export const VOLATILE_PREFERENCE_KEYS = [
   'pidOfLSCShowingWelcomeWindow',
+  'pidOfLSCShowingEndpointSecuritySetup',
   'ipAddressDatabaseLastUpdateCheck',
   'ipAddressDatabaseLastUpdateCheckFailed',
   'GeoViewMyLocationLatitude',
