@@ -33,22 +33,22 @@ Read this before you rely on the server. Little Snitch's tool needs root and a s
 | The lock that keeps two changes apart | With macOS `lockf`: twelve takers at once, a holder that is killed, a helper process that is killed, and a lock file the taker cannot write to. The real add and remove ran under it. Two macOS users at once were not tried. |
 | The wait after a change that did not end in time | Against the simulator, with a restore that outlives the process that started it. The look at the process list ran against a real process on macOS 26.6, and before both real changes without a false alarm. A real administrator dialog that times out was not tried. |
 | The restore under the administrator dialog, with its checked private copy in root's folder | On Little Snitch 6.5 |
-| Adding a rule and removing it again, each followed by the comparison of every rule, rule group, profile and preference | On Little Snitch 6.5, last with the version in this repository. It passed on the second attempt. The first attempt found three parts that Little Snitch rewrites by itself during a restore, and the server undid the change. |
+| Adding a rule and removing it again, each followed by the comparison of every rule, rule group, profile and preference | On Little Snitch 6.5 before 0.1.0 was released, and on 6.6 with 0.2.2. On 6.5 it passed on the second attempt. The first attempt found three parts that Little Snitch rewrites by itself during a restore, and the server undid the change. |
 | The undo after a failed check | On Little Snitch 6.5, in that first attempt: it put every rule back |
 | Listing and filtering rules, groups, traffic and preferences | Against the simulator in `tests/fixtures/fake-littlesnitch.mjs`, whose configuration has the shape of that real one |
 | Changing a rule, restoring a backup, switching rule groups and profiles | Against the simulator, which does on every restore what the real tool did |
 | Profiles | Against the simulator only. The real configuration had none, so their shape comes from older notes. |
 | Touch ID for sudo | Not run |
 | The Claude Code and Codex plugin | A test packs the package, unpacks it outside the repository and starts the server from there. `claude plugin validate` passes, and Claude Code 2.1.331 started the plugin's server read-only from a folder. Codex 0.170 installed it from a local marketplace into a throwaway settings folder. After 0.2.0 was published, both clients installed it from npm through the branch's marketplace, each in a throwaway settings folder: both kept the bundled dependencies, Claude Code's health check connected to the plugin's server, and the server started read-only from Codex's install. 0.2.1 was tried the same way before it was merged, with Claude Code 2.1.358 and Codex 0.180.0. Both connected to the server, which offered the nine reading tools, and `get_status` answered: in Codex through its app server, for Claude Code by calling the installed copy directly. A model session calling a tool through the plugin was not run. |
-| Little Snitch 6.6, macOS 27.2 | Finding the tool, its version and signature, seeing that "Allow access via Terminal" is on, and `get_log`. Reading rules, traffic and preferences was not tried there, and neither was any change. |
+| Little Snitch 6.6, macOS 27.2 | With 0.2.2: finding the tool, its version and signature, seeing that "Allow access via Terminal" is on, `get_log`, reading a real configuration of several hundred rules, the preference listing and the traffic history, and adding one rule and removing it again. All of it worked on the first attempt. 6.6 has one new preference key, which the comparison leaves out since 0.2.3. That was tested against the simulator's configuration only. The undo did not run on 6.6. |
 
 The simulator follows Objective Development's documentation, the shape of a real Little Snitch 6.5 configuration, and for what that configuration did not contain, the format that the [torsday/little-snitch-mcp](https://github.com/torsday/little-snitch-mcp) project recorded from Little Snitch 6.3.3. Where your Little Snitch differs, the server reports what it could not read. It does not guess.
 
-The check after a change is strict. If Little Snitch rewrites something this project does not know about, the server undoes the change and tells you which part differed, down to the name of the preference key. That happened on the first real change, and it may happen again on a version of Little Snitch on which no change has been tried, such as 6.6, or with a kind of change nobody has tried on a real one. You can find out on your own Mac in two minutes. See [Check it on your Mac](#check-it-on-your-mac).
+The check after a change is strict. If Little Snitch rewrites something this project does not know about, the server undoes the change and tells you which part differed, down to the name of the preference key. That happened on the first real change, and it may happen again on a version of Little Snitch on which no change has been tried, or with a kind of change nobody has tried on a real one. You can find out on your own Mac in two minutes. See [Check it on your Mac](#check-it-on-your-mac).
 
 ## Requirements
 
-- macOS with Little Snitch 6. The server was built against version 6.5. See [what is tested](#what-is-tested-and-what-is-not) for 6.6.
+- macOS with Little Snitch 6. The server was built against version 6.5 and has also run on 6.6. See [what is tested](#what-is-tested-and-what-is-not).
 - Node.js 22.12 or newer.
 - An administrator account on the Mac.
 - In Little Snitch, open Settings, go to Security, and switch on "Allow access via Terminal" in the group "Other". Little Snitch keeps this off by default, because its command-line tool can change the firewall. Switch it on only if you want to use this server.
@@ -100,7 +100,7 @@ Claude Desktop, in `~/Library/Application Support/Claude/claude_desktop_config.j
   "mcpServers": {
     "little-snitch": {
       "command": "npx",
-      "args": ["-y", "little-snitch-mcp-server@0.2.2"]
+      "args": ["-y", "little-snitch-mcp-server@0.2.3"]
     }
   }
 }
@@ -109,13 +109,13 @@ Claude Desktop, in `~/Library/Application Support/Claude/claude_desktop_config.j
 Claude Code:
 
 ```bash
-claude mcp add little-snitch -- npx -y little-snitch-mcp-server@0.2.2
+claude mcp add little-snitch -- npx -y little-snitch-mcp-server@0.2.3
 ```
 
 Codex:
 
 ```bash
-codex mcp add little-snitch -- npx -y little-snitch-mcp-server@0.2.2
+codex mcp add little-snitch -- npx -y little-snitch-mcp-server@0.2.3
 ```
 
 The examples name a version on purpose. This server can change your firewall, so a new version should run only when you choose it. Without a version, `npx` may start a newer release the next time your client starts. To update, read the [changelog](CHANGELOG.md) and change the number.
@@ -167,7 +167,7 @@ By default the server offers reading tools only. The tools that change something
 For example, in the Claude Desktop config:
 
 ```json
-"args": ["-y", "little-snitch-mcp-server@0.2.2", "--allow", "switches,rules"]
+"args": ["-y", "little-snitch-mcp-server@0.2.3", "--allow", "switches,rules"]
 ```
 
 With the plugin:
@@ -181,7 +181,7 @@ With the plugin:
   ```
 
   ```bash
-  codex mcp add little-snitch-changes -- npx -y little-snitch-mcp-server@0.2.2 --allow switches,rules
+  codex mcp add little-snitch-changes -- npx -y little-snitch-mcp-server@0.2.3 --allow switches,rules
   ```
 
 Two settings remove the approval for changes. Use them only if that is what you want:
@@ -235,7 +235,7 @@ The comparison is strict, but it is not a comparison of every byte. Three things
 
 - What Little Snitch updates as traffic flows: a rule's `lastUsed` and `useCount`.
 - Seven sections that Little Snitch keeps for itself: `blocklistStatistics`, `statisticsModelCreationDate`, `lastSeenExecutableByCodeIdentifier`, `developerTeamNames`, `knownNEs`, `bundleVersion` and `factoryRuleSetVersion`. A real restore came back with `developerTeamNames` and `knownNEs` rewritten. What `knownNEs` holds, and whether it affects filtering, is not known. When one of these sections differs, the result names it under `rewrittenByLittleSnitch`, so it does not change unseen.
-- Seven preference keys that hold no policy and change while Little Snitch runs: `pidOfLSCShowingWelcomeWindow`, `ipAddressDatabaseLastUpdateCheck`, `ipAddressDatabaseLastUpdateCheckFailed`, and the map position under both spellings that were seen, `GeoViewMyLocationLatitude`, `GeoViewMyLocationLongitude`, `geoViewMyLocationLatitude` and `geoViewMyLocationLongitude`.
+- Eight preference keys that hold no policy and change while Little Snitch runs: `pidOfLSCShowingWelcomeWindow`, `pidOfLSCShowingEndpointSecuritySetup` (new in Little Snitch 6.6), `ipAddressDatabaseLastUpdateCheck`, `ipAddressDatabaseLastUpdateCheckFailed`, and the map position under both spellings that were seen, `GeoViewMyLocationLatitude`, `GeoViewMyLocationLongitude`, `geoViewMyLocationLatitude` and `geoViewMyLocationLongitude`.
 
 For the rule just written, its dates and a few spellings may also differ, for example `tcp` and `6`. The lists are in `src/model/verify.ts`.
 
@@ -273,7 +273,7 @@ The server tells the assistant that process paths, host names and rule notes are
 - Rule lists and traffic summaries become part of your conversation, so your AI provider receives them. Do not use the server if that is not acceptable.
 - A rule change replaces the whole configuration. If you change something in Little Snitch during those seconds, for example by answering a connection alert, the check sees a difference and the server restores the backup. Your change is then gone, and the error lists it. Finish the approval before you go back to Little Snitch.
 - Where Little Snitch keeps the active profile is not documented. The server looks for a preference key such as `activeProfile`. If Little Snitch accepts a switch and the configuration is the same as before, the server answers "accepted" and leaves the check to you. If Little Snitch keeps the active profile under a key the server does not know, the server sees a change it cannot explain and puts the earlier configuration back. Please report that key.
-- The server found the two Security switches by their key names in one Little Snitch 6.5 configuration (`allowRuleAndProfileEditing`, `allowProfileSwitching`). There they are numbers, and both read as on while switched on. A switch that is off was not seen. If a key is missing for your user, the server makes the change and says in the result that it could not respect the switch. `get_status` shows what it read: on, off, unreadable or not-found.
+- The server found the two Security switches by their key names in one real configuration, on Little Snitch 6.5 and 6.6 (`allowRuleAndProfileEditing`, `allowProfileSwitching`). There they are numbers, and both read as on while switched on. A switch that is off was not seen. If a key is missing for your user, the server makes the change and says in the result that it could not respect the switch. `get_status` shows what it read: on, off, unreadable or not-found.
 - Any user of the Mac can hold the lock file and so keep the server from making changes. The file's owner or an administrator can remove it. Do not remove it while a change runs.
 - The wait after a timeout is kept in the server's memory. If you restart the server, the wait is gone, and only the look at the list of running programs protects the next change.
 - New rules apply in all profiles. The server cannot put a rule into one profile or create a disabled rule, because the fields for that are not confirmed yet.
@@ -314,7 +314,7 @@ A flag wins over its environment variable. The server stops at startup if it doe
 ## Development
 
 ```bash
-npm test               # 435 tests, about 40 seconds
+npm test               # 436 tests, about 40 seconds
 npm run check:package  # packs the package and starts the server from it
 npm run typecheck
 npm run test:coverage

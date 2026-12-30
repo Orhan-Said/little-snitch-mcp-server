@@ -4,7 +4,7 @@ What the person needs, how the server gets installed, and what to do when the to
 
 ## Requirements
 
-- macOS with Little Snitch 6. The server was built against 6.5.
+- macOS with Little Snitch 6. The server was built against 6.5 and has also run on 6.6.
 - Node.js 22.12 or newer, as `node` on the PATH of the agent app.
 - An administrator account on the Mac.
 - In Little Snitch: Settings, Security, "Allow access via Terminal" switched on, in the group "Other". Little Snitch keeps it off by default because its command-line tool can change the firewall.
@@ -38,11 +38,11 @@ Start a new session afterwards, so the client loads the tools.
 The skill can also be used alone: copy the `skills/little-snitch` folder of the repository into the agent's skills folder (`~/.claude/skills/` for Claude Code, `~/.agents/skills/` for Codex). That installs these instructions only. Register the server yourself, pinned to a version:
 
 ```bash
-claude mcp add little-snitch -- npx -y little-snitch-mcp-server@0.2.2
+claude mcp add little-snitch -- npx -y little-snitch-mcp-server@0.2.3
 ```
 
 ```bash
-codex mcp add little-snitch -- npx -y little-snitch-mcp-server@0.2.2
+codex mcp add little-snitch -- npx -y little-snitch-mcp-server@0.2.3
 ```
 
 The version is pinned on purpose. The server can change the firewall, so a new version should run only when the person chooses it.
@@ -97,7 +97,7 @@ How the person allows changes depends on the install:
   ```
 
   ```bash
-  codex mcp add little-snitch-changes -- npx -y little-snitch-mcp-server@0.2.2 --allow rules
+  codex mcp add little-snitch-changes -- npx -y little-snitch-mcp-server@0.2.3 --allow rules
   ```
 
 - **A registration of your own:** add `--allow` and a list to the server's arguments, for example `--allow switches,rules`.

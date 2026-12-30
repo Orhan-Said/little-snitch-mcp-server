@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.3 (2026-12-30)
+
+Fixed:
+
+- The comparison after a change leaves out `pidOfLSCShowingEndpointSecuritySetup`, a preference key that is new in Little Snitch 6.6. From its name it holds the process id of an open window. If it had changed during a rule change, the server would have undone the change for no reason. That was not seen to happen.
+
+Checked on Little Snitch 6.6 and macOS 27.2, with 0.2.2: reading, and adding and removing a rule. The README lists what was tested how.
+
 ## 0.2.2 (2026-12-30)
 
 Documentation only. The server works as it did in 0.2.1.

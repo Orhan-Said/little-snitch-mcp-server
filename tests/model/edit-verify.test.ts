@@ -296,6 +296,20 @@ describe('compareModels', () => {
     expect(perUser.changedPreferenceKeys).toEqual(['users[uid 501].defaults.markNewRulesAsUnapproved']);
   });
 
+  it('ignores the process id of the setup window that Little Snitch 6.6 added', () => {
+    const text = serializeModel(sampleModel());
+    const withKey = (key: string, pid: number) => parseModelText(text.replace('"pidOfLSCShowingWelcomeWindow":0', `"pidOfLSCShowingWelcomeWindow":0,"${key}":${pid}`));
+    const setupWindow = 'pidOfLSCShowingEndpointSecuritySetup';
+    const same = { ok: true, changedSections: [], changedPreferenceKeys: [] };
+    expect(compareModels(withKey(setupWindow, 0), withKey(setupWindow, 4711))).toMatchObject(same);
+    expect(compareModels(sampleModel(), withKey(setupWindow, 4711))).toMatchObject(same);
+    // A key of the same kind that nobody has seen is still a difference.
+    expect(compareModels(sampleModel(), withKey('pidOfLSCShowingSomethingElse', 4711))).toMatchObject({
+      ok: false,
+      changedPreferenceKeys: ['users[uid 501].defaults.pidOfLSCShowingSomethingElse'],
+    });
+  });
+
   it('ignores only the parts Little Snitch keeps for itself', () => {
     const before = sampleModel();
     const after = parseModelText(
