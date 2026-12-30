@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.2 (2026-12-30)
+
+Documentation only. The server works as it did in 0.2.1.
+
+- The README says what was tested with 0.2.1 in Claude Code and Codex. On Little Snitch 6.6, only the status and Little Snitch's own log were tried. Reading and changing rules were not.
+- The README mentions the MCP Registry entry.
+- `SECURITY.md` says when CI runs `npm audit`: on every pull request and on every push to `main`.
+- The release guide describes the npm settings as they are now, and says which number a small fix raises.
+
 ## 0.2.1 (2026-12-30)
 
 - An entry for the MCP Registry, `server.json`. The npm package names the same server in `mcpName`, which is how the registry checks who owns the package. It asks clients to start the server read-only with the approval on. These settings are launch arguments, so in a client that passes them on, a variable set in your shell cannot change them. `npm version` writes the version into the entry too.
