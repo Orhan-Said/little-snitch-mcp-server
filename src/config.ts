@@ -17,6 +17,8 @@ export interface Config {
   readonly allow: ReadonlySet<Capability>;
   /** When true, a change does not force a fresh Touch ID or password approval. */
   readonly unattendedWrites: boolean;
+  /** When true, the server lists its tools and runs none of them. Only then does it start away from macOS. */
+  readonly listToolsOnly: boolean;
   readonly dataDir: string;
   /**
    * The lock that keeps two changes apart. It has one fixed place for the whole
@@ -42,6 +44,7 @@ interface RawOptions {
   readonly allow?: string;
   readonly elevation?: string;
   readonly unattendedWrites?: string;
+  readonly listToolsOnly?: string;
   readonly cliPath?: string;
   readonly dataDir?: string;
 }
@@ -50,9 +53,13 @@ const FLAG_NAMES: Readonly<Record<string, keyof RawOptions>> = {
   '--allow': 'allow',
   '--elevation': 'elevation',
   '--unattended-writes': 'unattendedWrites',
+  '--list-tools-only': 'listToolsOnly',
   '--cli-path': 'cliPath',
   '--data-dir': 'dataDir',
 };
+
+/** Flags that mean true when they stand alone. */
+const SWITCHES: ReadonlySet<keyof RawOptions> = new Set(['unattendedWrites', 'listToolsOnly']);
 
 function parseArgv(argv: readonly string[]): RawOptions {
   const entries: Array<[keyof RawOptions, string]> = [];
@@ -64,7 +71,7 @@ function parseArgv(argv: readonly string[]): RawOptions {
     if (key === undefined) {
       throw new ConfigError(`Unknown option "${arg}". Run with --help for the list.`);
     }
-    if (key === 'unattendedWrites') {
+    if (SWITCHES.has(key)) {
       entries.push([key, eq === -1 ? 'true' : arg.slice(eq + 1)]);
       continue;
     }
@@ -155,6 +162,7 @@ export function loadConfig(env: Readonly<Record<string, string | undefined>>, ar
       'Unattended writes',
       flags.unattendedWrites ?? env['LITTLE_SNITCH_MCP_UNATTENDED_WRITES'],
     ),
+    listToolsOnly: parseBoolean('List tools only', flags.listToolsOnly ?? env['LITTLE_SNITCH_MCP_LIST_TOOLS_ONLY']),
     dataDir,
     lockFile: SYSTEM_LOCK_FILE,
     interactiveTimeoutMs: 5 * 60_000,
@@ -181,5 +189,8 @@ Options (each also has an environment variable):
   --cli-path <path>       Path of the littlesnitch tool. LITTLE_SNITCH_MCP_CLI_PATH
   --data-dir <path>       Where backups and the change log are kept.
                           LITTLE_SNITCH_MCP_DATA_DIR
+  --list-tools-only       List the tools and run none of them. For directories that
+                          inspect the server; the only mode that starts without macOS.
+                          LITTLE_SNITCH_MCP_LIST_TOOLS_ONLY
   --help, --version
 `;

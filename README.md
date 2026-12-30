@@ -310,13 +310,14 @@ If either run fails, please open an issue with the report.
 | `--unattended-writes` | `LITTLE_SNITCH_MCP_UNATTENDED_WRITES` | Let changes run through `sudo` without the administrator dialog. No effect with `--elevation dialog`. |
 | `--cli-path <path>` | `LITTLE_SNITCH_MCP_CLI_PATH` | Where the `littlesnitch` tool is. Default: inside `/Applications/Little Snitch.app`. |
 | `--data-dir <path>` | `LITTLE_SNITCH_MCP_DATA_DIR` | Where backups and the change log go. Default: `~/Library/Application Support/little-snitch-mcp-server`. |
+| `--list-tools-only` | `LITTLE_SNITCH_MCP_LIST_TOOLS_ONLY` | List the tools and run none of them, on any system. For directories that inspect the server, see [docs/glama.md](docs/glama.md). Version 0.2.3 and earlier do not have it. |
 
 A flag wins over its environment variable. The server stops at startup if it does not understand a setting.
 
 ## Development
 
 ```bash
-npm test               # 436 tests, about 40 seconds
+npm test               # 440 tests, about 40 seconds
 npm run check:package  # packs the package and starts the server from it
 npm run typecheck
 npm run test:coverage

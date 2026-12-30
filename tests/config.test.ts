@@ -34,6 +34,16 @@ describe('loadConfig', () => {
     expect(loadConfig({ LITTLE_SNITCH_MCP_UNATTENDED_WRITES: '0' }, [], HOME).unattendedWrites).toBe(false);
   });
 
+  it('lists tools only when asked to, by flag or by environment', () => {
+    expect(loadConfig({}, [], HOME).listToolsOnly).toBe(false);
+    expect(loadConfig({}, ['--list-tools-only'], HOME).listToolsOnly).toBe(true);
+    // The flag takes no value, so an option after it is still read.
+    expect(loadConfig({}, ['--list-tools-only', '--allow', 'rules'], HOME)).toMatchObject({ listToolsOnly: true, allow: new Set(['rules']) });
+    expect(loadConfig({ LITTLE_SNITCH_MCP_LIST_TOOLS_ONLY: 'true' }, [], HOME).listToolsOnly).toBe(true);
+    expect(loadConfig({ LITTLE_SNITCH_MCP_LIST_TOOLS_ONLY: 'true' }, ['--list-tools-only=false'], HOME).listToolsOnly).toBe(false);
+    expect(() => loadConfig({ LITTLE_SNITCH_MCP_LIST_TOOLS_ONLY: 'maybe' }, [], HOME)).toThrow(/true or false/);
+  });
+
   it('marks an overridden CLI path as not the default', () => {
     const config = loadConfig({}, ['--cli-path', '/opt/fake/littlesnitch'], HOME);
     expect(config.cliPath).toBe('/opt/fake/littlesnitch');

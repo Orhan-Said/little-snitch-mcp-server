@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+Added:
+
+- `--list-tools-only` (`LITTLE_SNITCH_MCP_LIST_TOOLS_ONLY`) starts the server on any system, lists its tools and runs none of them. It is for directories such as Glama that inspect a server in a Linux container. Without it the server still refuses to start away from macOS. `docs/glama.md` has the settings for Glama.
+
 ## 0.2.3 (2026-12-30)
 
 Fixed:

@@ -1,7 +1,10 @@
 import { createRequire } from 'node:module';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { CallToolRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import type { Context } from './context.js';
+import { LittleSnitchError } from './errors.js';
 import { registerReadTools } from './tools/read.js';
+import { fail } from './tools/shared.js';
 import { registerStatusTool } from './tools/status.js';
 import { registerWriteTools } from './tools/write.js';
 
@@ -18,10 +21,23 @@ export const INSTRUCTIONS = [
   'If a tool says a setup step is missing, pass its remedy on to the person; do not look for a way around it.',
 ].join(' ');
 
+const LIST_TOOLS_ONLY = new LittleSnitchError(
+  'list-tools-only',
+  'This server was started with --list-tools-only: it lists its tools and runs none of them.',
+  {
+    remedy:
+      'Start the server on the Mac where Little Snitch is installed, without --list-tools-only and without LITTLE_SNITCH_MCP_LIST_TOOLS_ONLY.',
+  },
+);
+
 export function createServer(ctx: Context): McpServer {
   const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION }, { instructions: INSTRUCTIONS });
   registerStatusTool(server, ctx);
   registerReadTools(server, ctx);
   registerWriteTools(server, ctx);
+  if (ctx.config.listToolsOnly) {
+    // Takes the place of the handler that would look up a tool and run it, so no tool can run, whatever is registered above.
+    server.server.setRequestHandler(CallToolRequestSchema, () => fail(LIST_TOOLS_ONLY));
+  }
   return server;
 }
