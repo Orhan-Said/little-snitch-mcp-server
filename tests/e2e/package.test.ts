@@ -52,6 +52,7 @@ describe('the packed package', () => {
   let packed: PackResult;
   let client: Client;
   let stderr = '';
+  let inherited: Readonly<Record<string, string>> = {};
 
   beforeAll(async () => {
     work = mkdtempSync(path.join(os.tmpdir(), 'lsmcp-pack-'));
@@ -67,6 +68,13 @@ describe('the packed package', () => {
 
     // Start it the way Codex does, from the Codex manifest in the package. The environment it
     // inherits asks for every change without approval, which the manifest's own values must override.
+    inherited = {
+      HOME: path.join(work, 'home'),
+      PATH: process.env['PATH'] ?? '/usr/bin:/bin',
+      LITTLE_SNITCH_MCP_ALLOW: 'all',
+      LITTLE_SNITCH_MCP_ELEVATION: 'none',
+      LITTLE_SNITCH_MCP_UNATTENDED_WRITES: 'true',
+    };
     const manifest = JSON.parse(readFileSync(path.join(unpacked, '.codex-plugin', 'mcp.json'), 'utf8')) as {
       readonly mcpServers: Readonly<Record<string, { readonly args: readonly string[]; readonly cwd: string; readonly env: Readonly<Record<string, string>> }>>;
     };
@@ -74,13 +82,6 @@ describe('the packed package', () => {
     if (server === undefined) {
       throw new Error('The Codex manifest names no little-snitch server.');
     }
-    const inherited = {
-      HOME: path.join(work, 'home'),
-      PATH: process.env['PATH'] ?? '/usr/bin:/bin',
-      LITTLE_SNITCH_MCP_ALLOW: 'all',
-      LITTLE_SNITCH_MCP_ELEVATION: 'none',
-      LITTLE_SNITCH_MCP_UNATTENDED_WRITES: 'true',
-    };
     const transport = new StdioClientTransport({
       command: process.execPath,
       args: [...server.args],
@@ -133,5 +134,55 @@ describe('the packed package', () => {
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name).sort()).toEqual(READING_TOOLS);
     expect(stderr).toContain('root access "auto", changes allowed: none (read-only)');
+  });
+
+  // The registry refuses the entry otherwise, and by then npm has the version and it cannot be changed.
+  it('names itself as the MCP Registry entry does', () => {
+    const read = (file: string): unknown => JSON.parse(readFileSync(file, 'utf8'));
+    const entry = read(path.join(ROOT, 'server.json')) as {
+      readonly name: string;
+      readonly version: string;
+      readonly packages: readonly { readonly identifier: string; readonly version: string }[];
+    };
+    expect(read(path.join(unpacked, 'package.json'))).toMatchObject({
+      name: 'little-snitch-mcp-server',
+      mcpName: 'io.github.Orhan-Said/little-snitch-mcp-server',
+      version: entry.version,
+    });
+    expect(entry.name).toBe('io.github.Orhan-Said/little-snitch-mcp-server');
+    expect(entry.packages.map(({ identifier, version }) => [identifier, version])).toEqual([['little-snitch-mcp-server', entry.version]]);
+  });
+
+  // A client that installs from the MCP Registry puts these arguments after the package name.
+  it('starts read-only with the arguments of the MCP Registry entry, whatever it inherits', async () => {
+    const entry = JSON.parse(readFileSync(path.join(ROOT, 'server.json'), 'utf8')) as {
+      readonly packages: readonly {
+        readonly packageArguments: readonly { readonly name?: string; readonly value?: string; readonly default?: string }[];
+      }[];
+    };
+    const args = entry.packages
+      .flatMap((item) => item.packageArguments)
+      .flatMap(({ name, value, default: fallback }) => [name, value ?? fallback])
+      .filter((part) => part !== undefined);
+    expect(args).toEqual(['--elevation=auto', '--unattended-writes=false', '--allow', 'none']);
+    const transport = new StdioClientTransport({
+      command: process.execPath,
+      args: [path.join(unpacked, 'dist', 'index.js'), ...args],
+      env: { ...inherited },
+      stderr: 'pipe',
+    });
+    let log = '';
+    transport.stderr?.on('data', (chunk: Buffer) => {
+      log += chunk.toString('utf8');
+    });
+    const registryClient = new Client({ name: 'registry-check', version: '1.0.0' });
+    try {
+      await registryClient.connect(transport);
+      const { tools } = await registryClient.listTools();
+      expect(tools.map((tool) => tool.name).sort()).toEqual(READING_TOOLS);
+      expect(log).toContain('root access "auto", changes allowed: none (read-only)');
+    } finally {
+      await registryClient.close();
+    }
   });
 });

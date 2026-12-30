@@ -1,0 +1,43 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Orhan-Said/little-snitch-mcp-server",
+  "title": "Little Snitch (unofficial)",
+  "description": "Read Little Snitch firewall rules and traffic on macOS. Changes are opt-in and need your approval.",
+  "repository": {
+    "url": "https://github.com/Orhan-Said/little-snitch-mcp-server",
+    "source": "github"
+  },
+  "version": "0.2.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "little-snitch-mcp-server",
+      "version": "0.2.1",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "--elevation=auto",
+          "description": "The server's normal way of getting root access. A client that passes this argument on overrides LITTLE_SNITCH_MCP_ELEVATION in your shell.",
+          "isRequired": true
+        },
+        {
+          "type": "positional",
+          "value": "--unattended-writes=false",
+          "description": "Keeps the approval for each change on. A client that passes this argument on overrides LITTLE_SNITCH_MCP_UNATTENDED_WRITES in your shell.",
+          "isRequired": true
+        },
+        {
+          "type": "named",
+          "name": "--allow",
+          "description": "Changes the assistant may make. Keep \"none\" to only read. Otherwise a comma-separated list of: switches (profiles and rule groups), rules (add, change, remove), restore (restore a backup), or all. Each change still needs your approval in the macOS administrator dialog. A client that passes this argument on overrides LITTLE_SNITCH_MCP_ALLOW in your shell.",
+          "default": "none",
+          "isRequired": true
+        }
+      ]
+    }
+  ]
+}

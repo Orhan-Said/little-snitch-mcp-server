@@ -1,5 +1,7 @@
 # little-snitch-mcp-server
 
+[![little-snitch-mcp-server on Glama](https://glama.ai/mcp/servers/Orhan-Said/little-snitch-mcp-server/badges/score.svg)](https://glama.ai/mcp/servers/Orhan-Said/little-snitch-mcp-server)
+
 An MCP server for the [Little Snitch](https://obdev.at/littlesnitch) firewall on macOS. With it, an assistant such as Claude can read your firewall rules and traffic history. If you allow it, the assistant can also switch profiles and rule groups, and add, change or remove rules.
 
 The server works through `littlesnitch`, the command-line tool inside the Little Snitch app. It opens no network connections of its own.
@@ -309,7 +311,7 @@ A flag wins over its environment variable. The server stops at startup if it doe
 ## Development
 
 ```bash
-npm test               # 424 tests, about 40 seconds
+npm test               # 435 tests, about 40 seconds
 npm run check:package  # packs the package and starts the server from it
 npm run typecheck
 npm run test:coverage

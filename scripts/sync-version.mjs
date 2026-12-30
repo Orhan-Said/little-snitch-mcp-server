@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // Writes the package version into every file that names it: the two plugin
-// manifests, the two marketplaces, and the install commands in the README and
-// the skill. `npm version` runs it as the "version" script, in the package
-// folder, and it stages the files it changed, so the commit and tag that a
-// plain `npm version` makes hold them too. A test fails if any file still
-// names another version, and prepublishOnly runs the tests.
+// manifests, the two marketplaces, the MCP Registry entry, and the install
+// commands in the README and the skill. `npm version` runs it as the "version"
+// script, in the package folder, and it stages the files it changed, so the
+// commit and tag that a plain `npm version` makes hold them too. A test fails
+// if any file still names another version, and prepublishOnly runs the tests.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -16,6 +16,7 @@ export const VERSION_PIN = /little-snitch-mcp-server@\d+\.\d+\.\d+(?:-[0-9A-Za-z
 const SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 const MANIFESTS = ['.claude-plugin/plugin.json', '.codex-plugin/plugin.json'];
 const MARKETPLACES = ['.claude-plugin/marketplace.json', '.agents/plugins/marketplace.json'];
+const REGISTRY_ENTRY = 'server.json';
 
 function editJson(transform) {
   return (text) => `${JSON.stringify(transform(JSON.parse(text)), null, 2)}\n`;
@@ -27,6 +28,15 @@ function withPluginVersions(marketplace, version) {
     plugins: marketplace.plugins.map((plugin) =>
       plugin.source?.package === PACKAGE_NAME ? { ...plugin, source: { ...plugin.source, version } } : plugin,
     ),
+  };
+}
+
+function withRegistryVersions(entry, version) {
+  const isOurs = (item) => item.registryType === 'npm' && item.identifier === PACKAGE_NAME;
+  return {
+    ...entry,
+    version,
+    packages: entry.packages.map((item) => (isOurs(item) ? { ...item, version } : item)),
   };
 }
 
@@ -54,6 +64,7 @@ export function syncVersion(root, version) {
   const edits = [
     ...MANIFESTS.map((file) => [file, editJson((manifest) => ({ ...manifest, version }))]),
     ...MARKETPLACES.map((file) => [file, editJson((marketplace) => withPluginVersions(marketplace, version))]),
+    [REGISTRY_ENTRY, editJson((entry) => withRegistryVersions(entry, version))],
     ...['README.md', ...markdownUnder(root, 'skills')].map((file) => [file, (text) => text.replace(VERSION_PIN, pin)]),
   ];
   const missing = edits.map(([file]) => file).filter((file) => !existsSync(path.join(root, file)));

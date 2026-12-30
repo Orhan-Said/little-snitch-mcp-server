@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.2.1 (2026-12-09)
+## 0.2.1 (2026-12-30)
+
+- An entry for the MCP Registry, `server.json`. The npm package names the same server in `mcpName`, which is how the registry checks who owns the package. It asks clients to start the server read-only with the approval on. These settings are launch arguments, so in a client that passes them on, a variable set in your shell cannot change them. `npm version` writes the version into the entry too.
 
 Fixed:
 
