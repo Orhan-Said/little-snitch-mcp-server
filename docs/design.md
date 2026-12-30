@@ -225,13 +225,20 @@ Checked after 0.2.0 was staged and approved on 2026-11-25:
 - The published version carries a provenance statement that `npm audit signatures` verifies, so the approval keeps it.
 - Both clients installed the plugin through their npm routes from the branch's marketplace, each in a throwaway settings folder, and kept the bundled packages. Claude Code's health check connected to the plugin's server with no option set, and the server started read-only from Codex's install with the manifest's values.
 
-Not run: a model session in either client calling a tool through the plugin.
+Checked after 0.2.1 was staged and approved on 2026-12-30:
+
+- The published files are the ones in the tag, `dist/` is what the tag builds, and `npm audit signatures` verifies the packages.
+- Claude Code 2.1.358 and Codex 0.180.0 installed the plugin from the branch's marketplace, each in a throwaway settings folder, and the installed files were the published ones. Both connected to the server, which offered the nine reading tools. `get_status` answered through Codex's app server, and from Claude Code's installed copy when called directly.
+- The MCP Registry holds the entry from the tag.
+
+Not run: a model session in either client calling a tool through the plugin, and any client starting the server from its registry entry.
 
 ## Open questions
 
 - Whether `-u <uid>` keeps a restore from adding a record for root. It is the documented purpose of the option, and a restore with it works, but the record already existed when the fix ran.
 - Whether a restore changes anything else outside the rule list on its own. If it does, the change is undone and the error names the part or the preference key.
 - Whether Little Snitch respells a rule in a way `tolerantKey` in `src/model/rules.ts` does not expect. For a simple host rule it does not.
+- Whether reading and changing rules work on Little Snitch 6.6 as they do on 6.5. On 6.6 only `get_status` and `get_log` have run.
 - How `update_rule`, `restore_backup` and the two switch tools behave on a real Little Snitch. Only `add_rule` and `remove_rule` have run there.
 - Which key holds the active profile, and what profiles look like.
 - Whether macOS shows a prompt of about 1,000 characters whole in the administrator dialog.
