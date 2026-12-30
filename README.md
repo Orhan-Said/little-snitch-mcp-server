@@ -39,15 +39,16 @@ Read this before you rely on the server. Little Snitch's tool needs root and a s
 | Changing a rule, restoring a backup, switching rule groups and profiles | Against the simulator, which does on every restore what the real tool did |
 | Profiles | Against the simulator only. The real configuration had none, so their shape comes from older notes. |
 | Touch ID for sudo | Not run |
-| The Claude Code and Codex plugin | A test packs the package, unpacks it outside the repository and starts the server from there. `claude plugin validate` passes, and Claude Code 2.1.331 started the plugin's server read-only from a folder. Codex 0.170 installed it from a local marketplace into a throwaway settings folder. After 0.2.0 was published, both clients installed it from npm through the branch's marketplace, each in a throwaway settings folder: both kept the bundled dependencies, Claude Code's health check connected to the plugin's server, and the server started read-only from Codex's install. A model session calling a tool through the plugin was not run. |
+| The Claude Code and Codex plugin | A test packs the package, unpacks it outside the repository and starts the server from there. `claude plugin validate` passes, and Claude Code 2.1.331 started the plugin's server read-only from a folder. Codex 0.170 installed it from a local marketplace into a throwaway settings folder. After 0.2.0 was published, both clients installed it from npm through the branch's marketplace, each in a throwaway settings folder: both kept the bundled dependencies, Claude Code's health check connected to the plugin's server, and the server started read-only from Codex's install. 0.2.1 was tried the same way before it was merged, with Claude Code 2.1.358 and Codex 0.180.0. Both connected to the server, which offered the nine reading tools, and `get_status` answered: in Codex through its app server, for Claude Code by calling the installed copy directly. A model session calling a tool through the plugin was not run. |
+| Little Snitch 6.6, macOS 27.2 | Finding the tool, its version and signature, seeing that "Allow access via Terminal" is on, and `get_log`. Reading rules, traffic and preferences was not tried there, and neither was any change. |
 
 The simulator follows Objective Development's documentation, the shape of a real Little Snitch 6.5 configuration, and for what that configuration did not contain, the format that the [torsday/little-snitch-mcp](https://github.com/torsday/little-snitch-mcp) project recorded from Little Snitch 6.3.3. Where your Little Snitch differs, the server reports what it could not read. It does not guess.
 
-The check after a change is strict. If Little Snitch rewrites something this project does not know about, the server undoes the change and tells you which part differed, down to the name of the preference key. That happened on the first real change, and it may happen again on a version of Little Snitch nobody has tried, or with a kind of change nobody has tried on a real one. You can find out on your own Mac in two minutes. See [Check it on your Mac](#check-it-on-your-mac).
+The check after a change is strict. If Little Snitch rewrites something this project does not know about, the server undoes the change and tells you which part differed, down to the name of the preference key. That happened on the first real change, and it may happen again on a version of Little Snitch on which no change has been tried, such as 6.6, or with a kind of change nobody has tried on a real one. You can find out on your own Mac in two minutes. See [Check it on your Mac](#check-it-on-your-mac).
 
 ## Requirements
 
-- macOS with Little Snitch 6. The server was built against version 6.5.
+- macOS with Little Snitch 6. The server was built against version 6.5. See [what is tested](#what-is-tested-and-what-is-not) for 6.6.
 - Node.js 22.12 or newer.
 - An administrator account on the Mac.
 - In Little Snitch, open Settings, go to Security, and switch on "Allow access via Terminal" in the group "Other". Little Snitch keeps this off by default, because its command-line tool can change the firewall. Switch it on only if you want to use this server.
@@ -122,6 +123,8 @@ The examples name a version on purpose. This server can change your firewall, so
 If Claude Desktop reports that it cannot find `npx`, put the full path in `command`. `which npx` prints it, for example `/opt/homebrew/bin/npx`.
 
 Started this way, the server only reads. Ask the assistant to "check the Little Snitch status". The `get_status` tool lists what is still missing on your Mac.
+
+The server is also in the [MCP Registry](https://registry.modelcontextprotocol.io), as `io.github.Orhan-Said/little-snitch-mcp-server`. The entry asks clients to start it read-only, but each client decides how to use the entry, and no client was tried with it. If you install it that way, check in `get_status` that `changesAllowed` is empty.
 
 ### From source
 

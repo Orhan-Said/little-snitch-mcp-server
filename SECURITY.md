@@ -71,7 +71,7 @@ The folder has mode 0700 and the files 0600, so other users of the Mac cannot re
 
 ## Dependencies
 
-Three packages run in the server: `@modelcontextprotocol/sdk`, `zod` and `lossless-json`. The npm package carries them and their own dependencies inside it (`bundleDependencies`), because Codex installs a plugin from npm without installing its dependencies. What runs is therefore the set that `package-lock.json` named when the release workflow built the package, whether you install the plugin or run `npx`. CI runs `npm audit` on every push, and the release workflow runs it before staging. Dependabot proposes updates weekly, each at least a week old, and CodeQL scans the code and the workflows.
+Three packages run in the server: `@modelcontextprotocol/sdk`, `zod` and `lossless-json`. The npm package carries them and their own dependencies inside it (`bundleDependencies`), because Codex installs a plugin from npm without installing its dependencies. What runs is therefore the set that `package-lock.json` named when the release workflow built the package, whether you install the plugin or run `npx`. CI runs `npm audit` on every pull request and on every push to `main`, and the release workflow runs it before staging. Dependabot proposes updates weekly, each at least a week old, and CodeQL scans the code and the workflows.
 
 ## Releases
 

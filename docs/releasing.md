@@ -4,9 +4,9 @@ How a new version reaches npm. The workflow builds and stages it, and only the m
 
 A release is tagged on a branch and merged into `main` only after npm has it. The plugin marketplaces and the README on `main` name an exact version, and `/plugin marketplace add` and `codex plugin marketplace add` read `main`, so `main` must never name a version that npm does not have.
 
-## Before the first staged release
+## The two npm settings
 
-Two npm settings make the protections below true. Each command asks for two-factor authentication. Run them once, in a copy of the repository:
+Two npm settings make the protections below true. They are made once for the package, not for each release. These commands make them, and each asks for two-factor authentication:
 
 ```bash
 npm trust github little-snitch-mcp-server --file release.yml --repo Orhan-Said/little-snitch-mcp-server --env npm --allow-stage-publish
@@ -16,14 +16,16 @@ npm trust github little-snitch-mcp-server --file release.yml --repo Orhan-Said/l
 npm access set mfa=publish little-snitch-mcp-server
 ```
 
-Check both:
+To check them:
 
-- `npm trust list little-snitch-mcp-server` shows one GitHub publisher for `Orhan-Said/little-snitch-mcp-server`, workflow `release.yml`, environment `npm`, allowed to stage only.
+- `npm trust list little-snitch-mcp-server`, which also asks for two-factor authentication, shows one GitHub publisher for `Orhan-Said/little-snitch-mcp-server`, workflow `release.yml`, environment `npm`, allowed to stage only.
 - The package's access page on npmjs.com, under Publishing access, has "Require two-factor authentication and disallow bypass 2fa tokens" selected. npm has no command that reads this setting back.
 
-A new trusted publisher shows "Pending validation" until the workflow uses it, with a deadline 48 hours after it was created (for this package, 2026-11-27 00:23 UTC). Whether a staged release counts as the publish npm asks for has not been seen yet. If the deadline passes before a release, look at the access page, and if npm removed the publisher or marked it invalid, create it again with the command above.
+A new trusted publisher shows "Pending validation" until the workflow uses it, with a deadline 48 hours after it was created. For this package the deadline was 2026-11-27 00:23 UTC. 0.2.0 was staged and approved before it, and the workflow could still stage 0.2.1 on 2026-12-30, so staging and approving a release was enough. If you ever create the publisher again, stage and approve a release within its 48 hours. If staging fails because npm no longer accepts the workflow, look at the access page, and create the publisher again with the command above if it is missing or marked invalid.
 
 ## Each release
+
+A release with only small fixes, documentation included, raises the third number by one: 0.2.1 becomes 0.2.2. In step 1, `npm version patch --no-git-tag-version` does that.
 
 The commands use 0.2.1 as the example version.
 
@@ -108,8 +110,8 @@ The commands use 0.2.1 as the example version.
 
 ## What protects a release
 
-- npm trusts one publisher for the package: GitHub Actions, repository `Orhan-Said/little-snitch-mcp-server`, workflow `release.yml`, environment `npm`, allowed to stage and not to publish. This holds once the first setting above is made.
-- The package's access setting on npm requires two-factor authentication for every publish and refuses tokens that bypass it. This holds once the second setting above is made.
+- npm trusts one publisher for the package: GitHub Actions, repository `Orhan-Said/little-snitch-mcp-server`, workflow `release.yml`, environment `npm`, allowed to stage and not to publish. This is the first setting above.
+- The package's access setting on npm requires two-factor authentication for every publish and refuses tokens that bypass it. This is the second setting above.
 - The `npm` environment on GitHub accepts only `v*` tags, and tags cannot be moved or deleted.
 - The workflow uses only GitHub's own actions, each pinned to a commit, and no cache. It fails when npm already has the version, so it never reports success for a package it did not build.
 - `main` names a version in its marketplaces only after npm has it.
