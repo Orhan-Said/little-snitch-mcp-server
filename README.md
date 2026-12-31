@@ -7,6 +7,8 @@ This MCP server lets an assistant such as Claude or Codex tell you what the apps
 [![little-snitch-mcp-server on Glama](https://glama.ai/mcp/servers/Orhan-Said/little-snitch-mcp-server/badges/score.svg)](https://glama.ai/mcp/servers/Orhan-Said/little-snitch-mcp-server)
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-orhan-said-little-snitch-mcp-server-944d1ca5/badge.svg)](https://www.tensorblock.co/mcp/servers/github-orhan-said-little-snitch-mcp-server-944d1ca5)
 
+![Example with sample data. The question "What did Slack connect to in the last hour?" is answered with a table of four hosts. Three were reached, and telemetry.slack.example was denied five times.](docs/images/social-preview.png)
+
 The server starts read-only. If you [allow it at startup](#allowing-changes), the assistant can also switch profiles and rule groups, and add, change or remove rules. By default, macOS then asks you to approve each change.
 
 This is an unofficial project. It is not affiliated with Objective Development, and "Little Snitch" is their trademark. Part of the server could only be tested against a simulator, so read [what is tested and what is not](#what-is-tested-and-what-is-not) before you rely on it.
