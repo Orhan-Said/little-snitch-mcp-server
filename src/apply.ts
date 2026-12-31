@@ -3,7 +3,7 @@ import { shellQuote } from './cli/shell.js';
 import type { Context } from './context.js';
 import { LittleSnitchError, type ErrorKind } from './errors.js';
 import { parseModelText, serializeModel, sha256, type JsonObject } from './model/json.js';
-import { compareModels, comparisonDetails, describeComparison } from './model/verify.js';
+import { compareModels, comparisonDetails, describeComparison, PREFERENCES_LEFT_OUT_BY_7, preferencesLeftOutBy, rewrittenDetails, type CompareOptions, type Comparison } from './model/verify.js';
 import type { BackupInfo } from './store.js';
 
 export interface PlannedChange {
@@ -47,9 +47,9 @@ export interface RestoreRequest extends RecoveryRequest {
 export interface Restored {
   readonly after: JsonObject;
   readonly method: string;
-  /** Things that went wrong after the change was made and checked, such as a change log that could not be written. */
+  /** Things the person should know after the change was made and checked: a setting that was not kept, a change log that could not be written. */
   readonly warnings: readonly string[];
-  /** Parts Little Snitch keeps for itself that came back different. They are not compared, only reported. */
+  /** Parts Little Snitch keeps for itself that came back different, and outdated settings it did not keep. They are reported and do not count as a difference. */
   readonly rewrittenByLittleSnitch: readonly string[];
 }
 
@@ -63,6 +63,32 @@ export type ChangeOutcome = AppliedChange | { readonly applied: false; readonly 
 export const NOT_LOGGED = 'The change is in effect and was checked, but it could not be written to the change log.';
 export const NOT_CLEARED =
   'The change is in effect and was checked, but the temporary copy of the configuration in the data folder (pending) could not be removed. It is removed before the next change.';
+
+type Compare = (ctx: Context, expected: JsonObject, after: JsonObject) => Comparison | Promise<Comparison>;
+
+const compareStrictly: Compare = (_ctx, expected, after) => compareModels(expected, after);
+
+/**
+ * Compares the configuration after a restore with the one that was restored.
+ * Little Snitch 7 does not keep a certain setting of version 6 in a restore.
+ * When such a setting is gone, the installed version decides whether that
+ * counts; a version that cannot be read has no exception. A profile or rule
+ * group switch is not a restore and never gets one.
+ */
+async function compareAfterRestore(ctx: Context, expected: JsonObject, after: JsonObject, options: CompareOptions = {}): Promise<Comparison> {
+  const lenient = compareModels(expected, after, { ...options, mayBeLeftOut: PREFERENCES_LEFT_OUT_BY_7 });
+  if (lenient.leftOut.length === 0) {
+    return lenient;
+  }
+  const version = await ctx.cli.version().catch(() => '');
+  return compareModels(expected, after, { ...options, mayBeLeftOut: preferencesLeftOutBy(version) });
+}
+
+/** Follows "every preference is as before", so that the sentence stays true when a setting was not kept. */
+const exceptLeftOut = (comparison: Comparison): string =>
+  comparison.leftOut.length === 0 ? '' : `, except for ${comparison.leftOut.join(' and ')}, which this version of Little Snitch does not keep`;
+
+const notKept = (comparison: Comparison): string | undefined => (comparison.leftOut.length === 0 ? undefined : `not kept: ${comparison.leftOut.join(', ')}`);
 
 /** Errors that are raised before the tool was started, so the configuration cannot have changed. */
 const NOTHING_RAN: readonly ErrorKind[] = [
@@ -86,7 +112,7 @@ export const manualRestore = (ctx: Context, request: RecoveryRequest): string =>
   `Then run: sudo ${shellQuote(ctx.config.cliPath)} restore-model --preserve-terminal-access ${shellQuote(request.backup.path)}`;
 
 export interface Recovery {
-  /** True when the configuration was read and equals the one from before the change. */
+  /** True when the configuration was read and equals the one from before the change, but for what `sentence` and `details` name. */
   readonly asBefore: boolean;
   readonly rolledBack: boolean;
   readonly sentence: string;
@@ -152,33 +178,36 @@ export async function undo(ctx: Context, request: RecoveryRequest): Promise<Reco
   }
   // Whether or not it is as before, this is what the firewall holds now.
   ctx.models.put(undone);
-  const check = compareModels(request.before, undone);
+  const check = await compareAfterRestore(ctx, request.before, undone);
   if (!check.ok) {
     return fail(`The backup was restored, but the configuration still differs from before (${describeComparison(check)}).`, {
-      afterUndo: comparisonDetails(check),
+      afterUndo: { ...comparisonDetails(check), ...rewrittenDetails(check) },
     });
   }
-  await ctx.store.audit({ tool: request.tool, summary: request.summary, outcome: 'rolled-back', backup: request.backup.name });
+  const detail = notKept(check);
+  await ctx.store.audit({ tool: request.tool, summary: request.summary, outcome: 'rolled-back', backup: request.backup.name, ...(detail === undefined ? {} : { detail }) });
   return {
     asBefore: true,
     rolledBack: true,
-    sentence: 'The earlier configuration was put back and checked: every rule, rule group, profile and preference is as it was before.',
-    details: {},
+    sentence: `The earlier configuration was put back and checked: every rule, rule group, profile and preference is as it was before${exceptLeftOut(check)}.`,
+    details: rewrittenDetails(check),
   };
 }
 
 /** After a failure that may have left a change behind: reads the configuration again and undoes whatever differs. */
-async function recover(ctx: Context, request: RecoveryRequest): Promise<Recovery> {
+async function recover(ctx: Context, request: RecoveryRequest, compare: Compare): Promise<Recovery> {
   try {
     ctx.models.clear();
     const { model } = await ctx.models.fresh();
-    if (compareModels(request.before, model).ok) {
-      await ctx.store.audit({ tool: request.tool, summary: request.summary, outcome: 'failed', backup: request.backup.name, detail: 'nothing changed' });
+    const check = await compare(ctx, request.before, model);
+    if (check.ok) {
+      const detail = ['nothing changed', notKept(check)].filter((part) => part !== undefined).join(', ');
+      await ctx.store.audit({ tool: request.tool, summary: request.summary, outcome: 'failed', backup: request.backup.name, detail });
       return {
         asBefore: true,
         rolledBack: false,
-        sentence: 'The configuration was read again: every rule, rule group, profile and preference is as it was before, so nothing needs to be undone.',
-        details: {},
+        sentence: `The configuration was read again: every rule, rule group, profile and preference is as it was before${exceptLeftOut(check)}, so nothing needs to be undone.`,
+        details: rewrittenDetails(check),
       };
     }
   } catch {
@@ -202,8 +231,9 @@ export function recoveryDetails(request: RecoveryRequest, recovery: Recovery, ex
  *   later change until the command is gone, and the error says that the state
  *   is not known and how to restore by hand.
  * - Anything else: the configuration is read again and, if it differs, undone.
+ *   `compare` says what counts as a difference: everything, unless the step was a restore.
  */
-export async function failAfterWrite(ctx: Context, request: RecoveryRequest, error: unknown): Promise<never> {
+export async function failAfterWrite(ctx: Context, request: RecoveryRequest, error: unknown, compare: Compare = compareStrictly): Promise<never> {
   const kind: ErrorKind | 'internal' = error instanceof LittleSnitchError ? error.kind : 'internal';
   const message = messageOf(error);
   if (error instanceof LittleSnitchError && NOTHING_RAN.includes(error.kind)) {
@@ -222,7 +252,7 @@ export async function failAfterWrite(ctx: Context, request: RecoveryRequest, err
       { details: { backup: request.backup.name, rolledBack: false, configurationAsBefore: 'unknown', cause: kind } },
     );
   }
-  const recovery = await recover(ctx, request);
+  const recovery = await recover(ctx, request, compare);
   throw new LittleSnitchError(
     recovery.asBefore && !recovery.rolledBack && error instanceof LittleSnitchError ? error.kind : 'verification-failed',
     `${message} ${recovery.sentence}`,
@@ -245,26 +275,37 @@ export async function restoreVerified(ctx: Context, request: RestoreRequest): Pr
     restored = await ctx.cli.restoreModel(request.file, request.fileSha256, request.prompt);
     after = parseModelText(restored.modelText);
   } catch (error) {
-    return failAfterWrite(ctx, request, error);
+    return failAfterWrite(ctx, request, error, compareAfterRestore);
   }
 
-  const comparison = compareModels(request.expected, after, {
+  const comparison = await compareAfterRestore(ctx, request.expected, after, {
     ...(request.written === undefined ? {} : { written: request.written }),
     ...(request.removedRefs === undefined ? {} : { removedRefs: request.removedRefs }),
   });
   if (comparison.ok) {
     ctx.models.put(after);
-    const logged = await ctx.store.audit({ tool: request.tool, summary: request.summary, outcome: 'applied', method: restored.method, backup: request.backup.name });
-    return { after, method: restored.method, warnings: logged ? [] : [NOT_LOGGED], rewrittenByLittleSnitch: comparison.rewrittenByLittleSnitch };
+    const detail = notKept(comparison);
+    const logged = await ctx.store.audit({
+      tool: request.tool,
+      summary: request.summary,
+      outcome: 'applied',
+      method: restored.method,
+      backup: request.backup.name,
+      ...(detail === undefined ? {} : { detail }),
+    });
+    const lost = comparison.leftOut.map((name) => `Little Snitch did not keep ${name}, a setting of an earlier version. Restoring a backup in this version does not bring it back. Every rule, rule group and profile is as intended.`);
+    return { after, method: restored.method, warnings: [...lost, ...(logged ? [] : [NOT_LOGGED])], rewrittenByLittleSnitch: comparison.rewrittenByLittleSnitch };
   }
 
   const problem = comparisonDetails(comparison);
-  if (compareModels(request.before, after).ok) {
-    await ctx.store.audit({ tool: request.tool, summary: request.summary, outcome: 'failed', backup: request.backup.name, detail: 'not accepted, nothing changed' });
+  const sinceBefore = await compareAfterRestore(ctx, request.before, after);
+  if (sinceBefore.ok) {
+    const detail = ['not accepted, nothing changed', notKept(sinceBefore)].filter((part) => part !== undefined).join(', ');
+    await ctx.store.audit({ tool: request.tool, summary: request.summary, outcome: 'failed', backup: request.backup.name, detail });
     throw new LittleSnitchError(
       'verification-failed',
-      'Little Snitch did not take the change: every rule, rule group, profile and preference is the same as before. Nothing needs to be undone.',
-      { details: { ...problem, backup: request.backup.name, rolledBack: false, configurationAsBefore: true } },
+      `Little Snitch did not take the change: every rule, rule group, profile and preference is the same as before${exceptLeftOut(sinceBefore)}. Nothing needs to be undone.`,
+      { details: { ...problem, backup: request.backup.name, rolledBack: false, configurationAsBefore: true, ...rewrittenDetails(sinceBefore) } },
     );
   }
   const recovery = await undo(ctx, request);

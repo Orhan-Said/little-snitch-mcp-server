@@ -30,11 +30,10 @@ export const LITTLE_SNITCH_OWNED_SECTIONS = [
  * Preference keys that hold no policy and that Little Snitch rewrites while it
  * runs: the process id of an open window, the time and outcome of its last
  * address database check, the map position of the Network Monitor. The first
- * five were chosen from their names on a real Mac, not from watching them
- * change. The setup window's process id is new in 6.6. "...CheckResult" was
- * first seen in the preference listing of 7.0, where "...CheckFailed" from 6.5
- * and 6.6 was gone. The map position was seen to change: a restore wrote it
- * back under a key that starts with a small letter, so both spellings are listed.
+ * four were chosen from their names on a real Mac, not from watching them
+ * change. The setup window's process id is new in 6.6. The map position was
+ * seen to change: a restore wrote it back under a key that starts with a small
+ * letter, so both spellings are listed.
  * Names are compared exactly, letter case included.
  * A difference in them alone is not a difference in the firewall.
  */
@@ -43,7 +42,6 @@ export const VOLATILE_PREFERENCE_KEYS = [
   'pidOfLSCShowingEndpointSecuritySetup',
   'ipAddressDatabaseLastUpdateCheck',
   'ipAddressDatabaseLastUpdateCheckFailed',
-  'ipAddressDatabaseLastUpdateCheckResult',
   'GeoViewMyLocationLatitude',
   'GeoViewMyLocationLongitude',
   'geoViewMyLocationLatitude',
@@ -51,15 +49,24 @@ export const VOLATILE_PREFERENCE_KEYS = [
 ] as const;
 
 /**
- * Global preference keys that a newer Little Snitch no longer knows and leaves
- * out when it restores a configuration. On a Mac that was upgraded from 6 to
+ * Global preference keys of Little Snitch 6 that version 7 does not write back
+ * when it restores a configuration. On one Mac that was upgraded from 6.6 to
  * 7.0, "monitorMaxConnectionsInModel" survived the upgrade and was gone after
- * the first restore, and no file of 7.0 names it (2026-12-31). From its name it
- * limits what the Network Monitor holds.
- * Only the loss of such a key is accepted, and it is reported in
- * `rewrittenByLittleSnitch`. Another value, or a key that turns up, is a difference.
+ * the first restore (2026-12-31). No file of 7.0 names the key, which suggests
+ * that 7.0 does not use it any more. From its name it limits what the Network
+ * Monitor holds.
  */
-export const DROPPED_PREFERENCE_KEYS = ['monitorMaxConnectionsInModel'] as const;
+export const PREFERENCES_LEFT_OUT_BY_7 = ['monitorMaxConnectionsInModel'] as const;
+
+/**
+ * The global preference keys that a restore by this version of Little Snitch
+ * may lose. Only 7.0 was seen to do it. Later versions are taken to do the same,
+ * since a Mac can be upgraded from 6 straight to one of them. For version 6,
+ * and for a version that cannot be read, there are none.
+ */
+export function preferencesLeftOutBy(version: string): readonly string[] {
+  return Number.parseInt(version, 10) >= 7 ? PREFERENCES_LEFT_OUT_BY_7 : [];
+}
 
 export interface CompareOptions {
   /**
@@ -70,6 +77,12 @@ export interface CompareOptions {
   readonly written?: readonly JsonObject[];
   /** References of rules that were meant to disappear. Used to say "not removed" instead of "unexpected". */
   readonly removedRefs?: readonly string[];
+  /**
+   * Global preference keys whose loss does not count (see `preferencesLeftOutBy`).
+   * Only for the check after a restore. Another value, a key that turns up and
+   * the loss of any other key count as always.
+   */
+  readonly mayBeLeftOut?: readonly string[];
 }
 
 export interface Comparison {
@@ -89,10 +102,12 @@ export interface Comparison {
   readonly changedPreferenceKeys: readonly string[];
   /** The group and profile differences in words, where they can be described. */
   readonly otherChanges: readonly string[];
+  /** The keys of `mayBeLeftOut` that are gone, such as "globalDefaults.someKey". They do not count for `ok`, and the person must be told. */
+  readonly leftOut: readonly string[];
   /**
-   * The sections of LITTLE_SNITCH_OWNED_SECTIONS that differ, and the keys of
-   * DROPPED_PREFERENCE_KEYS that are gone. They do not count for `ok`. They are
-   * named so that the person can see what was not compared.
+   * The sections of LITTLE_SNITCH_OWNED_SECTIONS that differ, and what is in
+   * `leftOut`. They do not count for `ok`. They are named so that the person can
+   * see what was not compared.
    */
   readonly rewrittenByLittleSnitch: readonly string[];
 }
@@ -143,11 +158,11 @@ function withoutVolatilePreferences(model: JsonObject): JsonObject {
   };
 }
 
-/** The keys of DROPPED_PREFERENCE_KEYS that should be there and are not. */
-function droppedPreferences(expected: JsonObject, actual: JsonObject): readonly string[] {
+/** Those of `keys` that the expected global preferences hold and the actual ones do not. */
+function lostPreferences(expected: JsonObject, actual: JsonObject, keys: readonly string[]): readonly string[] {
   const before = expected['globalDefaults'];
   const after = actual['globalDefaults'];
-  return isObject(before) && isObject(after) ? DROPPED_PREFERENCE_KEYS.filter((key) => key in before && !(key in after)) : [];
+  return isObject(before) && isObject(after) ? keys.filter((key) => key in before && !(key in after)) : [];
 }
 
 function withoutGlobalPreferences(model: JsonObject, keys: readonly string[]): JsonObject {
@@ -199,13 +214,14 @@ export const OPAQUE_RULE_ENTRIES = 'rules (entries that are not rule objects)';
  * groups or profiles all count as a difference. Four things do not count:
  * the fields Little Snitch updates as traffic flows (a rule's last use and use
  * count), the sections listed in LITTLE_SNITCH_OWNED_SECTIONS, the preference
- * keys listed in VOLATILE_PREFERENCE_KEYS, and the loss of a key listed in
- * DROPPED_PREFERENCE_KEYS. So this is not a comparison of every byte, and the
+ * keys listed in VOLATILE_PREFERENCE_KEYS, and the loss of a key that the caller
+ * names in `mayBeLeftOut`. So this is not a comparison of every byte, and the
  * documentation must not call it one.
  */
 export function compareModels(expectedModel: JsonObject, actualModel: JsonObject, options: CompareOptions = {}): Comparison {
-  const dropped = droppedPreferences(expectedModel, actualModel);
-  const expected = withoutGlobalPreferences(withoutVolatilePreferences(expectedModel), dropped);
+  const lost = lostPreferences(expectedModel, actualModel, options.mayBeLeftOut ?? []);
+  const leftOut = lost.map((key) => `globalDefaults.${key}`);
+  const expected = withoutGlobalPreferences(withoutVolatilePreferences(expectedModel), lost);
   const actual = withoutVolatilePreferences(actualModel);
   const written = new Set(options.written ?? []);
   const removed = new Set(options.removedRefs ?? []);
@@ -258,10 +274,8 @@ export function compareModels(expectedModel: JsonObject, actualModel: JsonObject
     changedSections: sections,
     changedPreferenceKeys: changedPreferenceKeys(expected, actual),
     otherChanges: describeGroupsAndProfiles(expected, actual),
-    rewrittenByLittleSnitch: [
-      ...LITTLE_SNITCH_OWNED_SECTIONS.filter((key) => canonical(expected[key]) !== canonical(actual[key])),
-      ...dropped.map((key) => `globalDefaults.${key}`),
-    ],
+    leftOut,
+    rewrittenByLittleSnitch: [...LITTLE_SNITCH_OWNED_SECTIONS.filter((key) => canonical(expected[key]) !== canonical(actual[key])), ...leftOut],
   };
 }
 
@@ -277,6 +291,11 @@ export function comparisonDetails(comparison: Comparison): Record<string, unknow
     changedPreferenceKeys: comparison.changedPreferenceKeys,
     otherChanges: comparison.otherChanges,
   };
+}
+
+/** What a comparison did not count, for error details. Nothing when there is none. */
+export function rewrittenDetails(comparison: Comparison): Record<string, unknown> {
+  return comparison.rewrittenByLittleSnitch.length === 0 ? {} : { rewrittenByLittleSnitch: comparison.rewrittenByLittleSnitch };
 }
 
 /** One sentence saying how two configurations differ. */

@@ -222,6 +222,7 @@ function safeDetails(details) {
     rolledBack: details.rolledBack,
     configurationAsBefore: details.configurationAsBefore,
     cause: details.cause,
+    rewrittenByLittleSnitch: details.rewrittenByLittleSnitch,
     changedSections: details.changedSections,
     changedPreferenceKeys: details.changedPreferenceKeys,
     otherChanges: Array.isArray(details.otherChanges) ? details.otherChanges.length : undefined,
@@ -229,7 +230,7 @@ function safeDetails(details) {
     unexpected: rules(details.unexpected),
     notApplied: rules(details.notApplied),
     notRemoved: rules(details.notRemoved),
-    afterUndo: details.afterUndo === undefined ? undefined : { changedSections: details.afterUndo.changedSections, changedPreferenceKeys: details.afterUndo.changedPreferenceKeys, missing: rules(details.afterUndo.missing), unexpected: rules(details.afterUndo.unexpected) },
+    afterUndo: details.afterUndo === undefined ? undefined : { changedSections: details.afterUndo.changedSections, changedPreferenceKeys: details.afterUndo.changedPreferenceKeys, rewrittenByLittleSnitch: details.afterUndo.rewrittenByLittleSnitch, missing: rules(details.afterUndo.missing), unexpected: rules(details.afterUndo.unexpected) },
   };
 }
 

@@ -44,7 +44,7 @@ export interface HarnessOptions {
   readonly terminalAccess?: boolean;
   readonly root?: boolean;
   /** The version the fake reports. '7.0' also makes a restore leave out what a real 7.0 left out. Default '6.5'. */
-  readonly version?: '6.5' | '7.0';
+  readonly version?: '6.5' | '7.0' | 'unreadable';
   /** How the fake answers each restore-model call, in order; later calls are accepted. */
   readonly restoreBehaviors?: readonly string[];
   readonly switchesDoNothing?: boolean;

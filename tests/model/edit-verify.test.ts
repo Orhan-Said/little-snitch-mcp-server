@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addRule, buildRule, findRule, isCatchAll, removeRule, updateRule, validateNewRule, type NewRuleSpec } from '../../src/model/edit.js';
 import { parseModelText, rulesOf, serializeModel, toPlain, type JsonObject } from '../../src/model/json.js';
 import { ruleRef } from '../../src/model/rules.js';
-import { compareModels, describeComparison } from '../../src/model/verify.js';
+import { compareModels, describeComparison, preferencesLeftOutBy } from '../../src/model/verify.js';
 import { CURL, SAFARI, sampleModel } from '../fixtures/model.js';
 
 const NOW = new Date('2026-11-22T16:00:00Z');
@@ -221,7 +221,7 @@ describe('compareModels', () => {
     const before = sampleModel();
     const { rule, next } = add(before);
     expect(compareModels(next, reexport(next), { written: [rule] })).toEqual({
-      ok: true, missing: [], unexpected: [], notApplied: [], notRemoved: [], changedSections: [], changedPreferenceKeys: [], otherChanges: [], rewrittenByLittleSnitch: [],
+      ok: true, missing: [], unexpected: [], notApplied: [], notRemoved: [], changedSections: [], changedPreferenceKeys: [], otherChanges: [], leftOut: [], rewrittenByLittleSnitch: [],
     });
   });
 
@@ -310,34 +310,60 @@ describe('compareModels', () => {
     });
   });
 
-  it('ignores the outcome of the address database check, which Little Snitch 7 keeps under a new key', () => {
+  it('compares a setting about the address database that was only seen in the preference listing of Little Snitch 7', () => {
     const text = serializeModel(sampleModel());
     const withKey = (key: string, value: string) =>
       parseModelText(text.replace('"ipAddressDatabaseLastUpdateCheck":816000000', `"ipAddressDatabaseLastUpdateCheck":816000000,"${key}":${value}`));
-    const outcome = 'ipAddressDatabaseLastUpdateCheckResult';
-    const same = { ok: true, changedSections: [], changedPreferenceKeys: [] };
-    expect(compareModels(sampleModel(), withKey(outcome, '1'))).toMatchObject(same);
-    expect(compareModels(withKey(outcome, '0'), withKey(outcome, '"failed"'))).toMatchObject(same);
-    // Whether the database is updated at all is the person's choice, so that key still counts.
-    expect(compareModels(sampleModel(), withKey('ipAddressDatabaseUpdateDisabled', 'true'))).toMatchObject({
-      ok: false,
-      changedPreferenceKeys: ['globalDefaults.ipAddressDatabaseUpdateDisabled'],
-    });
+    for (const key of ['ipAddressDatabaseLastUpdateCheckResult', 'ipAddressDatabaseUpdateDisabled']) {
+      expect(compareModels(sampleModel(), withKey(key, 'true'))).toMatchObject({ ok: false, changedPreferenceKeys: [`globalDefaults.${key}`] });
+    }
   });
 
-  it('accepts that a setting Little Snitch 7 no longer knows is left out, and nothing else about it', () => {
+  describe('a setting that a newer Little Snitch does not keep', () => {
+    const KEY = 'monitorMaxConnectionsInModel';
+    const NAME = `globalDefaults.${KEY}`;
+    const AFTER_7 = { mayBeLeftOut: preferencesLeftOutBy('7.0') };
     const text = serializeModel(sampleModel());
-    const withLimit = (value: number) => parseModelText(text.replace('"activeSilentMode":0', `"activeSilentMode":0,"monitorMaxConnectionsInModel":${value}`));
-    const key = 'globalDefaults.monitorMaxConnectionsInModel';
-    expect(compareModels(withLimit(5000), sampleModel())).toMatchObject({ ok: true, changedSections: [], changedPreferenceKeys: [], rewrittenByLittleSnitch: [key] });
-    expect(compareModels(withLimit(5000), withLimit(5000))).toMatchObject({ ok: true, rewrittenByLittleSnitch: [] });
-    // Another value, or a setting that turns up, is still a difference.
-    expect(compareModels(withLimit(5000), withLimit(1))).toMatchObject({ ok: false, changedPreferenceKeys: [key] });
-    expect(compareModels(sampleModel(), withLimit(5000))).toMatchObject({ ok: false, changedPreferenceKeys: [key] });
-    // So is any other setting that is left out.
-    expect(compareModels(sampleModel(), parseModelText(text.replace('"networkFilterEnabled":true,', '')))).toMatchObject({
-      ok: false,
-      changedPreferenceKeys: ['globalDefaults.networkFilterEnabled'],
+    const withLimit = (value: number): JsonObject => parseModelText(text.replace('"activeSilentMode":0', `"activeSilentMode":0,"${KEY}":${value}`));
+
+    it('is a difference like any other unless the caller says it may be left out', () => {
+      const lost = { ok: false, changedSections: ['globalDefaults'], changedPreferenceKeys: [NAME], leftOut: [], rewrittenByLittleSnitch: [] };
+      expect(compareModels(withLimit(5000), sampleModel())).toMatchObject(lost);
+      expect(compareModels(sampleModel(), withLimit(5000))).toMatchObject(lost);
+    });
+
+    it('may be left out from version 7 on, and by no version that is older or not known', () => {
+      expect(['7.0', '7.1.2', '10.0'].map(preferencesLeftOutBy)).toEqual([[KEY], [KEY], [KEY]]);
+      expect(['6.5', '6.6', '5.7.6', '', 'unreadable'].map(preferencesLeftOutBy)).toEqual([[], [], [], [], []]);
+    });
+
+    it('is accepted when it is gone and may be, and is named', () => {
+      expect(compareModels(withLimit(5000), sampleModel(), AFTER_7)).toMatchObject({
+        ok: true,
+        changedSections: [],
+        changedPreferenceKeys: [],
+        leftOut: [NAME],
+        rewrittenByLittleSnitch: [NAME],
+      });
+      expect(compareModels(withLimit(5000), withLimit(5000), AFTER_7)).toMatchObject({ ok: true, leftOut: [], rewrittenByLittleSnitch: [] });
+    });
+
+    it('still counts when it came back with another value or turned up', () => {
+      expect(compareModels(withLimit(5000), withLimit(1), AFTER_7)).toMatchObject({ ok: false, changedPreferenceKeys: [NAME], leftOut: [] });
+      expect(compareModels(sampleModel(), withLimit(5000), AFTER_7)).toMatchObject({ ok: false, changedPreferenceKeys: [NAME], leftOut: [] });
+    });
+
+    it('does not cover another setting that is gone, the same name in a user\'s settings, or a missing part', () => {
+      const without = parseModelText(text.replace('"networkFilterEnabled":true,', ''));
+      expect(compareModels(withLimit(5000), without, AFTER_7)).toMatchObject({ ok: false, changedPreferenceKeys: ['globalDefaults.networkFilterEnabled'], leftOut: [NAME] });
+
+      const perUser = parseModelText(text.replace('"markNewRulesAsUnapproved":false', `"markNewRulesAsUnapproved":false,"${KEY}":5000`));
+      expect(compareModels(perUser, sampleModel(), AFTER_7)).toMatchObject({ ok: false, changedPreferenceKeys: [`users[uid 501].defaults.${KEY}`], leftOut: [] });
+
+      const { globalDefaults: _gone, ...noPreferences } = sampleModel();
+      for (const after of [noPreferences, { ...noPreferences, globalDefaults: null }]) {
+        expect(compareModels(withLimit(5000), after, AFTER_7)).toMatchObject({ ok: false, changedSections: ['globalDefaults'], leftOut: [] });
+      }
     });
   });
 

@@ -75,7 +75,7 @@ Saves the whole Little Snitch configuration to the server's data folder on the M
 
 ## Changing
 
-Each of these exists only when the person allowed its kind with `--allow` or the plugin option. Each change is approved in the macOS administrator dialog unless the person switched that off. A backup is saved first. Afterwards the server reads the configuration back, compares every rule, rule group, profile and preference with what it intended, and undoes the change if anything differs.
+Each of these exists only when the person allowed its kind with `--allow` or the plugin option. Each change is approved in the macOS administrator dialog unless the person switched that off. A backup is saved first. Afterwards the server reads the configuration back, compares every rule, rule group, profile and preference with what it intended, and undoes the change if anything differs. [What a result says](changes.md#what-a-result-says) lists what does not count as a difference.
 
 ### set_active_profile
 
