@@ -249,6 +249,15 @@ describe('add_rule when things fail after the change was made', () => {
     expect(refs(h)).toEqual(ORIGINAL_REFS);
   });
 
+  it('does not list the undone rule afterwards from a copy that was read before the undo', async () => {
+    const h = await start({ failExportsAfterRestore: 1 });
+    await h.call('add_rule', NEW_RULE);
+    const { data } = await h.call('list_rules');
+    expect(data.total).toBe(4);
+    expect(JSON.stringify(data)).not.toContain('tracker.example');
+    expect(refs(h)).toEqual(ORIGINAL_REFS);
+  });
+
   it('restores the backup even when the configuration cannot be read at all', async () => {
     const h = await start({ failExportsAfterRestore: 2 });
     const { data } = await h.call('add_rule', NEW_RULE);

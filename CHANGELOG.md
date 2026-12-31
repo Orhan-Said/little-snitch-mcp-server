@@ -10,6 +10,7 @@ Fixed:
 
 - On a Mac upgraded from Little Snitch 6 to 7, the first rule change could fail and be undone. Little Snitch 7 leaves a setting from version 6, `monitorMaxConnectionsInModel`, out of the first configuration it restores, and the server took that for damage. It now accepts the loss of that one setting and names it in the result under `rewrittenByLittleSnitch`. This happened on a real Little Snitch 7.0.
 - The comparison after a change leaves out `ipAddressDatabaseLastUpdateCheckResult`, a preference key first seen in Little Snitch 7.0. From its name it holds the outcome of the last address database check. It was not seen to change.
+- After a change that could not be read back and was undone, `list_rules` could show the undone rule for up to 15 seconds. The firewall itself was right.
 - The message for a Mac without Little Snitch no longer asks for version 6.
 
 Checked on Little Snitch 7.0 and macOS 27.2: reading, and adding and removing a rule. `docs/design.md` has the details.

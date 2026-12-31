@@ -121,6 +121,8 @@ export async function undo(ctx: Context, request: RecoveryRequest): Promise<Reco
     // Another change may be running now. A restore on top of it could wipe it out.
     return fail(`It was NOT undone: ${messageOf(error)}`, { lockLost: true });
   }
+  // Whatever was read while the change was in place is out of date from here on.
+  ctx.models.clear();
   // The undo restores what this server read before the change, written out afresh from memory.
   // It does not depend on the backup file still being what it was.
   let undoneText: string;
@@ -142,12 +144,15 @@ export async function undo(ctx: Context, request: RecoveryRequest): Promise<Reco
       await ctx.store.removePending(file);
     }
   }
-  let check;
+  let undone: JsonObject;
   try {
-    check = compareModels(request.before, parseModelText(undoneText));
+    undone = parseModelText(undoneText);
   } catch (error) {
     return fail(`The backup was restored, but the configuration could not be read afterwards (${messageOf(error)}).`, {});
   }
+  // Whether or not it is as before, this is what the firewall holds now.
+  ctx.models.put(undone);
+  const check = compareModels(request.before, undone);
   if (!check.ok) {
     return fail(`The backup was restored, but the configuration still differs from before (${describeComparison(check)}).`, {
       afterUndo: comparisonDetails(check),
