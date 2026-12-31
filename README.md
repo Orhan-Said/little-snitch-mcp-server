@@ -1,16 +1,17 @@
 # little-snitch-mcp-server
 
+This MCP server lets an assistant such as Claude or Codex tell you what the apps on your Mac connect to, by reading the rules and traffic history of your [Little Snitch](https://obdev.at/littlesnitch) firewall.
+
+[![npm version](https://img.shields.io/npm/v/little-snitch-mcp-server)](https://www.npmjs.com/package/little-snitch-mcp-server)
+[![CI](https://github.com/Orhan-Said/little-snitch-mcp-server/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Orhan-Said/little-snitch-mcp-server/actions/workflows/ci.yml)
 [![little-snitch-mcp-server on Glama](https://glama.ai/mcp/servers/Orhan-Said/little-snitch-mcp-server/badges/score.svg)](https://glama.ai/mcp/servers/Orhan-Said/little-snitch-mcp-server)
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-orhan-said-little-snitch-mcp-server-944d1ca5/badge.svg)](https://www.tensorblock.co/mcp/servers/github-orhan-said-little-snitch-mcp-server-944d1ca5)
 
+The server starts read-only. If you [allow it at startup](#allowing-changes), the assistant can also switch profiles and rule groups, and add, change or remove rules. By default, macOS then asks you to approve each change.
 
-An MCP server for the [Little Snitch](https://obdev.at/littlesnitch) firewall on macOS. With it, an assistant such as Claude can read your firewall rules and traffic history. If you allow it, the assistant can also switch profiles and rule groups, and add, change or remove rules.
+This is an unofficial project. It is not affiliated with Objective Development, and "Little Snitch" is their trademark. Part of the server could only be tested against a simulator, so read [what is tested and what is not](#what-is-tested-and-what-is-not) before you rely on it.
 
-The server works through `littlesnitch`, the command-line tool inside the Little Snitch app. It opens no network connections of its own.
-
-It also comes as a plugin for Claude Code and Codex. The plugin brings the server and a skill: instructions that tell the agent to read the status first, to show you a dry run before a change, and never to go around the server.
-
-This is an unofficial project. It is not affiliated with Objective Development, and "Little Snitch" is their trademark.
+The server works through `littlesnitch`, the command-line tool inside the Little Snitch app. It opens no network connections of its own. To set it up, start with [Requirements](#requirements) and [Install](#install).
 
 ## What you can ask
 
@@ -18,39 +19,39 @@ This is an unofficial project. It is not affiliated with Objective Development, 
 - "What was blocked today, and for which apps?"
 - "Which of my rules have not been used for 90 days?"
 - "Do I have a rule that lets curl reach any server?"
-- "Switch to my Work profile."
+- "Switch to my Work profile." (needs `--allow switches`)
 - "Block telemetry.example.com for every app." (needs `--allow rules`)
 
-## What is tested and what is not
+## Example
 
-Read this before you rely on the server. Little Snitch's tool needs root and a setting that is off by default, so part of the server could only be tested against a simulator of that tool.
+This is sample data. Claude Code asked this server, which ran against the project's [test simulator](tests/fixtures/fake-littlesnitch.mjs) instead of a real Little Snitch. The hosts and numbers are made up, and the answers are shortened.
 
-| Part | How it was checked |
-|---|---|
-| Finding the tool, reading its version, checking its code signature | On Little Snitch 6.5, macOS 26.6 |
-| Detecting whether "Allow access via Terminal" is on or off | On Little Snitch 6.5, in both states |
-| Reading Little Snitch's own log (`get_log`) | On Little Snitch 6.5 |
-| The administrator dialog with a real password, with four reads under one approval | On Little Snitch 6.5 |
-| Reading and parsing a real configuration of several hundred rules, the preference listing and the traffic history | On Little Snitch 6.5. Only key names, counts and formats were recorded. |
-| The lock that keeps two changes apart | With macOS `lockf`: twelve takers at once, a holder that is killed, a helper process that is killed, and a lock file the taker cannot write to. The real add and remove ran under it. Two macOS users at once were not tried. |
-| The wait after a change that did not end in time | Against the simulator, with a restore that outlives the process that started it. The look at the process list ran against a real process on macOS 26.6, and before both real changes without a false alarm. A real administrator dialog that times out was not tried. |
-| The restore under the administrator dialog, with its checked private copy in root's folder | On Little Snitch 6.5 |
-| Adding a rule and removing it again, each followed by the comparison of every rule, rule group, profile and preference | On Little Snitch 6.5 before 0.1.0 was released, and on 6.6 with 0.2.2. On 6.5 it passed on the second attempt. The first attempt found three parts that Little Snitch rewrites by itself during a restore, and the server undid the change. |
-| The undo after a failed check | On Little Snitch 6.5, in that first attempt: it put every rule back |
-| Listing and filtering rules, groups, traffic and preferences | Against the simulator in `tests/fixtures/fake-littlesnitch.mjs`, whose configuration has the shape of that real one |
-| Changing a rule, restoring a backup, switching rule groups and profiles | Against the simulator, which does on every restore what the real tool did |
-| Profiles | Against the simulator only. The real configuration had none, so their shape comes from older notes. |
-| Touch ID for sudo | Not run |
-| The Claude Code and Codex plugin | A test packs the package, unpacks it outside the repository and starts the server from there. `claude plugin validate` passes, and Claude Code 2.1.331 started the plugin's server read-only from a folder. Codex 0.170 installed it from a local marketplace into a throwaway settings folder. After 0.2.0 was published, both clients installed it from npm through the branch's marketplace, each in a throwaway settings folder: both kept the bundled dependencies, Claude Code's health check connected to the plugin's server, and the server started read-only from Codex's install. 0.2.1 was tried the same way before it was merged, with Claude Code 2.1.358 and Codex 0.180.0. Both connected to the server, which offered the nine reading tools, and `get_status` answered: in Codex through its app server, for Claude Code by calling the installed copy directly. A model session calling a tool through the plugin was not run. |
-| Little Snitch 6.6, macOS 27.2 | With 0.2.2: finding the tool, its version and signature, seeing that "Allow access via Terminal" is on, `get_log`, reading a real configuration of several hundred rules, the preference listing and the traffic history, and adding one rule and removing it again. All of it worked on the first attempt. 6.6 has one new preference key, which the comparison leaves out since 0.2.3. That was tested against the simulator's configuration only. The undo did not run on 6.6. |
+You ask: "What did Slack connect to in the last hour?"
 
-The simulator follows Objective Development's documentation, the shape of a real Little Snitch 6.5 configuration, and for what that configuration did not contain, the format that the [torsday/little-snitch-mcp](https://github.com/torsday/little-snitch-mcp) project recorded from Little Snitch 6.3.3. Where your Little Snitch differs, the server reports what it could not read. It does not guess.
+The assistant calls `get_traffic` and answers:
 
-The check after a change is strict. If Little Snitch rewrites something this project does not know about, the server undoes the change and tells you which part differed, down to the name of the preference key. That happened on the first real change, and it may happen again on a version of Little Snitch on which no change has been tried, or with a kind of change nobody has tried on a real one. You can find out on your own Mac in two minutes. See [Check it on your Mac](#check-it-on-your-mac).
+> Slack connected to three hosts, and a fourth was blocked. All used port 443.
+>
+> | Host | Connections | Denied | In | Out |
+> |---|---|---|---|---|
+> | `files.slack.example` | 3 | 0 | 8.2 MB | 41 KB |
+> | `api.slack.example` | 25 | 0 | 717 KB | 168 KB |
+> | `metrics.example` | 2 | 0 | 4 KB | 58 KB |
+> | `telemetry.slack.example` | 0 | **5** | 0 | 0 |
+
+You ask: "Do a dry run of a rule that stops Slack from reaching metrics.example." (needs `--allow rules`)
+
+The assistant calls `add_rule` with `dry_run: true`. That changes nothing and returns the text of the approval prompt:
+
+> Little Snitch MCP wants to ADD a firewall rule: DENY connections to the domains metrics.example for /Applications/Slack.app/Contents/MacOS/Slack, with the note "Block Slack from reaching metrics.example Added through MCP on 2026-12-30.".
+
+When you ask for the real change, macOS by default shows that text in its administrator dialog. You type your password to approve it, or cancel.
+
+What the assistant reads becomes part of your conversation, so your AI provider receives it. See [Limits](#limits).
 
 ## Requirements
 
-- macOS with Little Snitch 6. The server was built against version 6.5 and has also run on 6.6. See [what is tested](#what-is-tested-and-what-is-not).
+- macOS with Little Snitch 6. The server was built against version 6.5 and has also run on 6.6. Little Snitch 7 is untested. See [what is tested](#what-is-tested-and-what-is-not).
 - Node.js 22.12 or newer.
 - An administrator account on the Mac.
 - In Little Snitch, open Settings, go to Security, and switch on "Allow access via Terminal" in the group "Other". Little Snitch keeps this off by default, because its command-line tool can change the firewall. Switch it on only if you want to use this server.
@@ -61,7 +62,7 @@ The package is on npm as [`little-snitch-mcp-server`](https://www.npmjs.com/pack
 
 ### As a plugin for Claude Code or Codex
 
-The plugin starts the server from the package it was installed with, and the server starts read-only.
+The plugin brings the server and a skill: instructions that tell the agent to read the status first, to show you a dry run before a change, and never to go around the server. It starts the server from the package it was installed with, and the server starts read-only.
 
 Claude Code 2.1.275 or later:
 
@@ -151,7 +152,7 @@ For reading, the server tries three ways in this order:
 2. Touch ID for sudo, if you set it up. macOS asks for your fingerprint.
 3. The macOS administrator dialog, which needs no setup. You type your password.
 
-For a change, the server always uses the administrator dialog. The dialog states the change, for example `Little Snitch MCP wants to ADD a firewall rule: DENY connections to the domains tracker.example for /Applications/Slack.app/Contents/MacOS/Slack.` It is the one prompt the server can rely on: `sudo` asks nobody when a password-free rule matches, and the server cannot see such a rule.
+For a change, the server always uses the administrator dialog. The dialog states the change, as in the [example](#example). It is the one prompt the server can rely on: `sudo` asks nobody when a password-free rule matches, and the server cannot see such a rule.
 
 [docs/root-access.md](docs/root-access.md) has the setup steps for Touch ID, the `--elevation` option, and the reason this project does not suggest a password-free `sudoers` rule.
 
@@ -282,6 +283,33 @@ The server tells the assistant that process paths, host names and rule notes are
 - Built-in rule groups have no name in the configuration. The server knows the English names of two of them ("macOS Services", "iCloud Services"). A group or blocklist you named yourself is found by that name. The server shows other groups but cannot switch them.
 - The server cannot answer connection alerts, create profiles, subscribe to blocklists, change preferences or capture packets.
 - Little Snitch 5 and older are untested.
+
+## What is tested and what is not
+
+Read this before you rely on the server. Little Snitch's tool needs root and a setting that is off by default, so part of the server could only be tested against a simulator of that tool.
+
+| Part | How it was checked |
+|---|---|
+| Finding the tool, reading its version, checking its code signature | On Little Snitch 6.5, macOS 26.6 |
+| Detecting whether "Allow access via Terminal" is on or off | On Little Snitch 6.5, in both states |
+| Reading Little Snitch's own log (`get_log`) | On Little Snitch 6.5 |
+| The administrator dialog with a real password, with four reads under one approval | On Little Snitch 6.5 |
+| Reading and parsing a real configuration of several hundred rules, the preference listing and the traffic history | On Little Snitch 6.5. Only key names, counts and formats were recorded. |
+| The lock that keeps two changes apart | With macOS `lockf`: twelve takers at once, a holder that is killed, a helper process that is killed, and a lock file the taker cannot write to. The real add and remove ran under it. Two macOS users at once were not tried. |
+| The wait after a change that did not end in time | Against the simulator, with a restore that outlives the process that started it. The look at the process list ran against a real process on macOS 26.6, and before both real changes without a false alarm. A real administrator dialog that times out was not tried. |
+| The restore under the administrator dialog, with its checked private copy in root's folder | On Little Snitch 6.5 |
+| Adding a rule and removing it again, each followed by the comparison of every rule, rule group, profile and preference | On Little Snitch 6.5 before 0.1.0 was released, and on 6.6 with 0.2.2. On 6.5 it passed on the second attempt. The first attempt found three parts that Little Snitch rewrites by itself during a restore, and the server undid the change. |
+| The undo after a failed check | On Little Snitch 6.5, in that first attempt: it put every rule back |
+| Listing and filtering rules, groups, traffic and preferences | Against the simulator in `tests/fixtures/fake-littlesnitch.mjs`, whose configuration has the shape of that real one |
+| Changing a rule, restoring a backup, switching rule groups and profiles | Against the simulator, which does on every restore what the real tool did |
+| Profiles | Against the simulator only. The real configuration had none, so their shape comes from older notes. |
+| Touch ID for sudo | Not run |
+| The Claude Code and Codex plugin | A test packs the package, unpacks it outside the repository and starts the server from there. `claude plugin validate` passes, and Claude Code 2.1.331 started the plugin's server read-only from a folder. Codex 0.170 installed it from a local marketplace into a throwaway settings folder. After 0.2.0 was published, both clients installed it from npm through the branch's marketplace, each in a throwaway settings folder: both kept the bundled dependencies, Claude Code's health check connected to the plugin's server, and the server started read-only from Codex's install. 0.2.1 was tried the same way before it was merged, with Claude Code 2.1.358 and Codex 0.180.0. Both connected to the server, which offered the nine reading tools, and `get_status` answered: in Codex through its app server, for Claude Code by calling the installed copy directly. A model session calling a tool through the plugin was not run. |
+| Little Snitch 6.6, macOS 27.2 | With 0.2.2: finding the tool, its version and signature, seeing that "Allow access via Terminal" is on, `get_log`, reading a real configuration of several hundred rules, the preference listing and the traffic history, and adding one rule and removing it again. All of it worked on the first attempt. 6.6 has one new preference key, which the comparison leaves out since 0.2.3. That was tested against the simulator's configuration only. The undo did not run on 6.6. |
+
+The simulator follows Objective Development's documentation, the shape of a real Little Snitch 6.5 configuration, and for what that configuration did not contain, the format that the [torsday/little-snitch-mcp](https://github.com/torsday/little-snitch-mcp) project recorded from Little Snitch 6.3.3. Where your Little Snitch differs, the server reports what it could not read. It does not guess.
+
+The check after a change is strict. If Little Snitch rewrites something this project does not know about, the server undoes the change and tells you which part differed, down to the name of the preference key. That happened on the first real change, and it may happen again on a version of Little Snitch on which no change has been tried, or with a kind of change nobody has tried on a real one. You can find out on your own Mac in two minutes. See [Check it on your Mac](#check-it-on-your-mac).
 
 ## Check it on your Mac
 
