@@ -36,7 +36,7 @@ const fail = (code, message) => {
 const [command, ...rest] = args;
 
 if (command === '--version') {
-  process.stdout.write('Version 6.5\n'); // OBSERVED
+  process.stdout.write(`Version ${settings.version ?? '6.5'}\n`); // OBSERVED on 6.5, 6.6 and 7.0
   process.exit(0);
 }
 if (command === 'log') {
@@ -60,6 +60,16 @@ if (!settings.terminalAccess) {
   fail(1, NOT_AUTHORIZED);
 }
 
+/** The configuration without a setting of version 6 that a real Little Snitch 7.0 left out. A part of another shape stays as it is. */
+const withoutOutdatedSetting = (model) => {
+  const preferences = model.globalDefaults;
+  if (typeof preferences !== 'object' || preferences === null || Array.isArray(preferences)) {
+    return model;
+  }
+  const { monitorMaxConnectionsInModel, ...known } = preferences;
+  return { ...model, globalDefaults: known };
+};
+
 const BUILTIN_NAMES = { builtinMacOSServices: 'macOS Services', builtinICloudServices: 'iCloud Services' };
 
 /**
@@ -72,6 +82,10 @@ const applySwitch = (switched) => {
   settings.failExportsAfterSwitch = 0;
   saveSettings();
   const model = settings.switchesDoNothing === true ? readModel() : switched;
+  if (sideEffect === 'drop-outdated-setting') {
+    writeModel(withoutOutdatedSetting(model));
+    return;
+  }
   if (sideEffect === 'drop-first-rule') {
     model.rules = model.rules.slice(1);
   }
@@ -137,6 +151,9 @@ switch (command) {
     if (behavior === 'drop-first-rule') {
       incoming.rules = incoming.rules.slice(1);
     }
+    if (behavior === 'drop-new-rule') {
+      incoming.rules = incoming.rules.slice(0, current.rules.length);
+    }
     if (behavior === 'flip-new-action') {
       const last = incoming.rules.at(-1);
       incoming.rules = [...incoming.rules.slice(0, -1), { ...last, action: last.action === 'allow' ? 'deny' : 'allow' }];
@@ -186,7 +203,10 @@ switch (command) {
     if (!incoming.users.some((user) => Number(user.uid?.value ?? user.uid) === actingUser)) {
       incoming.users = [...incoming.users, { uid: actingUser, shortName: actingUser === 0 ? 'root' : 'user', fullName: 'Added by restore', defaults: {} }];
     }
-    writeModel(incoming);
+    // A real Little Snitch 7.0 also left out a setting of version 6 (seen on 2026-12-31). No other version was seen to do that,
+    // so a test that wants it from another one asks for it.
+    const leavesOut = settings.version === '7.0' || behavior === 'drop-outdated-setting';
+    writeModel(leavesOut ? withoutOutdatedSetting(incoming) : incoming);
     break;
   }
   case 'profile': {

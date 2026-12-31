@@ -104,3 +104,6 @@ export function sampleModelText(options: SampleOptions = {}): string {
 export function sampleModel(options: SampleOptions = {}): JsonObject {
   return parseModelText(sampleModelText(options));
 }
+
+/** The configuration of a Mac that was upgraded from Little Snitch 6 to 7: it still holds a setting that 7.0 left out of its first restore. */
+export const upgradedModelText = (): string => sampleModelText().replace('"activeSilentMode": 0,', '"activeSilentMode": 0, "monitorMaxConnectionsInModel": 5000,');

@@ -67,7 +67,7 @@ A tool that changes something exists only if the person allowed its kind when th
 3. **Run a dry run** where the tool has one: `add_rule`, `update_rule`, `remove_rule` and `restore_backup` take `dry_run: true`. A dry run changes nothing. For a rule it returns the rule as it would be and the text the approval dialog will show; for a restore, how many rules would go and come back. Show that to the person.
 4. **Get a yes for what you chose.** When the person asked for this exact change, the request is the yes. Ask first when you picked something they did not name: the process, the remote, a wider remote such as a domain instead of a host, or allow instead of deny.
 5. **Make the change.** Call the tool without `dry_run`. Tell the person that macOS will show an administrator dialog, that it names the change, and that they should approve it only if it matches.
-6. **Report the result.** Say whether the change was applied, or only accepted (a profile switch the configuration does not show). Pass on every warning. If `rewrittenByLittleSnitch` names sections, say that Little Snitch changed them by itself and that the server does not compare them.
+6. **Report the result.** Say whether the change was applied, or only accepted (a profile switch the configuration does not show). Pass on every warning. If `rewrittenByLittleSnitch` names something, say that Little Snitch changed it by itself, or did not keep it, and that the server does not count it as a difference.
 
 The server saves a backup before every rule change. To undo one, call `list_backups`, then `restore_backup` with `dry_run: true`, and tell the person what would go and what would come back before the real restore.
 
@@ -78,7 +78,7 @@ The server saves a backup before every rule change. To undo one, call `list_back
 A failed call returns an `error` object with a `kind`, a `message`, often a `remedy` for the person, and sometimes `details`. Pass the remedy on. The kinds that need care:
 
 - `verification-failed`: a change did not end as intended. Read `error.details.configurationAsBefore` in the result before you say anything about the firewall:
-  - `true`: nothing of the change is in effect. Little Snitch did not take it, or the server undid it and checked. Report which part differed, and do not retry the same change.
+  - `true`: nothing of the change is in effect. Little Snitch did not take it, or the server undid it and checked. Report which part differed, and do not retry the same change. If the message says "except for" a setting, that setting is gone: tell the person.
   - `false`: the undo failed, and the firewall may hold part of the change.
   - `"unknown"`: the command timed out (`cause: "timeout"`) and may still be running as root, so the change may take effect after the error.
 

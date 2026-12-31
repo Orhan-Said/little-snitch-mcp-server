@@ -183,6 +183,7 @@ describe('get_status across setups', () => {
     const result: any = await readStatus(createContext(config, { exec, touchId: async () => false }));
     expect(result.littleSnitch).toMatchObject({ installed: false, version: null });
     expect(result.terminalAccess).toBe('unknown');
-    expect(result.toDo[0]).toContain('Install Little Snitch 6');
+    // Without a version number: the server runs with more than one major version.
+    expect(result.toDo[0]).toBe('Install Little Snitch from https://obdev.at/littlesnitch.');
   });
 });

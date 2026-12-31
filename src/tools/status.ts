@@ -63,7 +63,7 @@ export async function readStatus(ctx: Context): Promise<unknown> {
   const known = ctx.models.peek();
 
   const toDo = [
-    ...(binary.exists ? [] : ['Install Little Snitch 6 from https://obdev.at/littlesnitch.']),
+    ...(binary.exists ? [] : ['Install Little Snitch from https://obdev.at/littlesnitch.']),
     ...(binary.exists ? problems : []),
     ...(terminalAccess === 'disabled' ? [TERMINAL_ACCESS_REMEDY] : []),
     ...(config.elevation === 'sudo' && !sudoSilent && !touchId ? [ELEVATION_REMEDY] : []),

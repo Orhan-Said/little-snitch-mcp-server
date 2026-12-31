@@ -91,7 +91,7 @@ export function createCli(deps: CliDeps): LittleSnitchCli {
     const check = await binary.inspect(false);
     if (!check.exists) {
       throw new LittleSnitchError('not-installed', check.problems.join(' '), {
-        remedy: 'Install Little Snitch 6 from https://obdev.at/littlesnitch.',
+        remedy: 'Install Little Snitch from https://obdev.at/littlesnitch.',
       });
     }
     const result = await exec(config.cliPath, args, { timeoutMs: config.commandTimeoutMs });

@@ -19,14 +19,14 @@ const DRY_RUN = z.boolean().optional().describe('When true, nothing is changed: 
 const APPROVAL =
   'The person at the Mac approves each change in the macOS administrator dialog, which states the change, unless they switched that off. ' +
   'Afterwards the configuration is read back and every rule, rule group, profile and preference is compared; if anything differs from what was intended, the change is undone. ' +
-  'In the result, rewrittenByLittleSnitch names bookkeeping sections Little Snitch changed by itself, which are not compared, and warnings lists anything the person should know.';
+  'In the result, rewrittenByLittleSnitch names what does not count as a difference: bookkeeping sections Little Snitch changed by itself, and a setting of version 6 that version 7 did not keep. warnings lists anything the person should know.';
 
 const one = (warning: string | undefined): readonly string[] => (warning === undefined ? [] : [warning]);
 
 /**
- * What every result of a change says besides its own fields: the bookkeeping
- * parts Little Snitch rewrote by itself, which are not compared, and anything
- * that went wrong on the side.
+ * What every result of a change says besides its own fields: what differs and
+ * does not count (see `rewrittenByLittleSnitch` in model/verify.ts), and
+ * anything the person should know.
  */
 const sideNotes = (outcome: { readonly warnings: readonly string[]; readonly rewrittenByLittleSnitch: readonly string[] }): Record<string, unknown> => ({
   ...(outcome.rewrittenByLittleSnitch.length === 0 ? {} : { rewrittenByLittleSnitch: outcome.rewrittenByLittleSnitch }),

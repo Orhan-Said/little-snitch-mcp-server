@@ -43,7 +43,7 @@ A change that went through has `applied: true` and how it was approved (`approve
 A result may also have:
 
 - `warnings`: things the person should know, for example that the change log could not be written, or that the server could not read one of Little Snitch's Security switches. Pass each one on.
-- `rewrittenByLittleSnitch`: sections Little Snitch changed by itself during the restore, such as `knownNEs` or `developerTeamNames`. The server does not compare them, so say that they changed.
+- `rewrittenByLittleSnitch`: what Little Snitch changed by itself during the restore, such as the sections `knownNEs` or `developerTeamNames`. `globalDefaults.monitorMaxConnectionsInModel` is a setting of version 6 that Little Snitch 7.0 did not keep in a restore. After a restore on version 7 or later its loss does not count as a difference, and a warning names it. Tell the person that Little Snitch changed or did not keep what is listed.
 
 A profile switch whose result the configuration does not show answers "accepted" instead of "applied". Tell the person to check the active profile in Little Snitch.
 
@@ -78,6 +78,8 @@ Read `details` before you tell the person anything about their firewall:
 | `true` | Little Snitch did not take the change, or the server undid it and checked every rule, rule group, profile and preference. `rolledBack` says which. | Nothing of the change is in effect. Report which part differed. Do not retry the same change. |
 | `false` | The change went wrong and the undo failed. | The firewall may hold part of the change. Pass on the restore command from the message. |
 | `"unknown"` | The command timed out (`cause: "timeout"`). | The change may be in effect now or later. See the next section. |
+
+With `true`, the message can say "except for `globalDefaults.monitorMaxConnectionsInModel`", and `details.rewrittenByLittleSnitch` then lists it. Little Snitch 7 did not keep that setting of version 6, and the undo could not bring it back. Everything else is as before. Tell the person both.
 
 Other kinds, such as `cli-failed`, can also carry `configurationAsBefore: true` when the server read the configuration again and found it unchanged.
 

@@ -198,6 +198,20 @@ On 2026-12-30 the owner ran `npm run live-check` and then `npm run live-check --
 - The test rule came back as sent, and every other rule, group and profile was unchanged. Little Snitch rewrote no section when the rule was added, and `knownNEs` when it was removed.
 - The user preferences have one new key, `pidOfLSCShowingEndpointSecuritySetup`. It was 0 before and after the rule was added. From its name it holds the process id of an open window, like `pidOfLSCShowingWelcomeWindow`. If it changed during a change, the strict comparison would undo that change for no reason, so 0.2.3 leaves it out of the comparison. It was not seen to change.
 
+## What Little Snitch 7.0 showed
+
+On 2026-12-31 the owner upgraded that Mac from 6.6 to 7.0 (build 8100, macOS 27.2) and ran the same checks, with the code of 0.2.3 plus the unreleased `--list-tools-only`. All reading worked. The first real rule change failed, and the server undid it.
+
+- **The upgrade.** Every rule came through, in the same order. 7.0 added one global key, `rawDNSEncryptionConfigurations`, and five per user: `controlCenterHotKey`, `controlCenterHotKeyEnabled`, `controlCenterTrafficRatesDisplay`, `researchAssistantEnabled` and `useGlassBackgroundInControlCenter`. It also changed the value of `networkFilterControlBits` and added `monitorShowUnownedConnections` for the one user without it. `ipAddressDatabaseLastUpdateCheckFailed` was gone, and the preference listing had `ipAddressDatabaseLastUpdateCheckResult`. The top-level sections and the rule, group and user fields were those of 6.6.
+- **The tool.** The version line, the signature, the exit codes, the traffic columns and the log format were those of 6.6. Two exports, with and without `-u`, differed only in `knownNEs`. Two exports ten minutes apart did too, so no preference changed by itself in that time.
+- **The failure.** After the restore that added the test rule, the global key `monitorMaxConnectionsInModel` was missing. The server undid the change. That restore left the key out as well, so the server reported that the configuration still differed from before. A separate export showed every rule as before, the test rule gone, and no other difference that counts.
+- **What was seen of the key.** It had the same value in every backup since 6.5, and it survived the upgrade. It was gone after the first restore and has not come back. No file inside the 7.0 app names it, while other preference keys were found there with the same search.
+- **What that suggests.** 7.0 no longer uses the key and leaves it out when it restores a configuration. If so, this happens once on every Mac that was upgraded from 6 and has the key. It was seen on one Mac, and Objective Development has not confirmed it.
+- **The fix.** `PREFERENCES_LEFT_OUT_BY_7` in `src/model/verify.ts` lists the key. `compareModels` counts its loss as a difference unless the caller says otherwise, and only the check after a restore does, when the installed version is 7 or later. The result, the error and the change log then name the key. Another value, the same name in a user's settings and the loss of any other key count as always. The simulator leaves the key out of a restore when it plays 7.0.
+- **The second attempt.** With the fix, adding and removing the test rule passed, and Little Snitch rewrote only `knownNEs`. By then the key was gone from that Mac, so this run did not exercise the fix. The fixed comparison does accept the two real configurations from before and after the failed attempt.
+- **An outside review.** A first form of the fix accepted the loss on every version and in every comparison. A review (/judge, 2026-12-31: codex and gemini in both rounds, grok in the first, all FIX FIRST) showed what that broke. A restore that Little Snitch 6 ignored could be reported as applied, the preview of a restore could leave out a changed setting, and an undo said that every preference was as before although the key was gone. The first form also stopped comparing `ipAddressDatabaseLastUpdateCheckResult`, which was only seen in the preference listing and never in an export, so that was taken back. The review also found that an undo could leave the undone rule in the server's copy of the configuration for up to 15 seconds.
+- **The third attempt.** With the reviewed and corrected code, the test rule was added and removed on the first try, and neither result named a rewritten part. The two backups of that run differ in the test rule and in `knownNEs` only. The outdated setting was still gone, so the exception itself has only run against the simulator and the two saved configurations.
+
 ## Plugin and skill
 
 Added for 0.2.0, so that one install gives Claude Code or Codex the server and instructions for using it. The layout follows the [rea](https://github.com/morluto/rea) project, where the npm package is the plugin.
@@ -248,11 +262,15 @@ Not run: a model session in either client calling a tool through the plugin, and
 - Whether a restore changes anything else outside the rule list on its own. If it does, the change is undone and the error names the part or the preference key.
 - Whether Little Snitch respells a rule in a way `tolerantKey` in `src/model/rules.ts` does not expect. For a simple host rule it does not.
 - Whether `pidOfLSCShowingEndpointSecuritySetup` changes while Little Snitch runs, as its name suggests.
-- How `update_rule`, `restore_backup` and the two switch tools behave on a real Little Snitch. Only `add_rule` and `remove_rule` have run there, on 6.5 and on 6.6.
+- How `update_rule`, `restore_backup` and the two switch tools behave on a real Little Snitch. Only `add_rule` and `remove_rule` have run there, on 6.5, 6.6 and 7.0.
+- Whether later versions of Little Snitch 7 also leave out `monitorMaxConnectionsInModel`. The server takes them to do so, since a Mac can be upgraded from 6 straight to one of them.
+- Whether `ipAddressDatabaseLastUpdateCheckResult`, seen in the preference listing of 7.0, ever shows in an export and changes there by itself. If it does, the strict comparison could undo a change for no reason.
+- Whether Little Snitch 7 takes a backup made on version 6 without a difference that counts. Such a backup lacks the keys 7.0 added. If the restore fills them in, the server sees a difference and undoes it.
+- Whether Little Snitch 7 still takes `dns-servers` as a rule's remote. Its page on the `.lsrules` format no longer lists it.
 - Which key holds the active profile, and what profiles look like.
 - Whether macOS shows a prompt of about 1,000 characters whole in the administrator dialog.
 - Whether a command started by the administrator dialog keeps running when `osascript` is killed. Without administrator rights it does. The server now assumes that it does.
 - Whether such a command always shows in the list of running programs with the tool's path and its command, as it does for the processes this was tried with.
 - What `knownNEs` and `developerTeamNames` hold, and whether `knownNEs` affects filtering.
-- How Little Snitch writes the two Security switches when they are off, and whether every version writes them at all. On 6.5 and 6.6 they are numbers and were seen switched on. The server reads the common forms of yes and no.
+- How Little Snitch writes the two Security switches when they are off, and whether every version writes them at all. On 6.5, 6.6 and 7.0 they are numbers and were seen switched on. The server reads the common forms of yes and no.
 - Whether two macOS users can share the lock file in practice. The file is readable by all, and `lockf` locks a file it can only read, but only one user was tried.
