@@ -19,6 +19,8 @@ afterEach(async () => {
 
 const ORIGINAL_REFS = rulesOf(sampleModel()).map(ruleRef);
 const NEW_RULE = { action: 'deny', process: SLACK, remote_domains: ['Tracker.Example'], notes: 'ads' };
+/** The configuration of a Mac that was upgraded from version 6: it still holds a setting version 7 does not know. */
+const UPGRADED = sampleModelText().replace('"activeSilentMode": 0,', '"activeSilentMode": 0, "monitorMaxConnectionsInModel": 5000,');
 const refs = (h: Harness): string[] => rulesOf(h.model()).map(ruleRef);
 const commands = (h: Harness): string[] => h.calls().map((call) => call[0] ?? '');
 const auditLog = (h: Harness): Array<Record<string, string>> =>
@@ -144,6 +146,28 @@ describe('add_rule', () => {
     expect(h.modelText()).toContain('"developerTeamNames":{"MLZF7K7B5R":"Objective Development, rebuilt 1"}');
     expect(h.modelText()).toContain('"knownNEs":["com.example.vpn"]');
     expect(h.modelText()).toContain('"geoViewMyLocationLatitude":40.4');
+  });
+
+  it('is not put off by a setting from version 6 that Little Snitch 7 leaves out of its first restore', async () => {
+    const h = await start({ version: '7.0', modelText: UPGRADED });
+    const added = await h.call('add_rule', NEW_RULE);
+    expect(added.data).toMatchObject({ applied: true });
+    expect(h.modelText()).not.toContain('monitorMaxConnectionsInModel');
+    // It is gone for good, so the result names it.
+    expect(added.data.rewrittenByLittleSnitch).toEqual(['developerTeamNames', 'knownNEs', 'globalDefaults.monitorMaxConnectionsInModel']);
+    const removed = await h.call('remove_rule', { ref: added.data.rule.ref });
+    expect(removed.data).toMatchObject({ applied: true });
+    expect(removed.data.rewrittenByLittleSnitch).not.toContain('globalDefaults.monitorMaxConnectionsInModel');
+    expect(refs(h)).toEqual(ORIGINAL_REFS);
+  });
+
+  it('still undoes a wrong change on Little Snitch 7, and accepts the undo without that setting', async () => {
+    const h = await start({ version: '7.0', modelText: UPGRADED, restoreBehaviors: ['drop-first-rule'] });
+    const { data, isError } = await h.call('add_rule', NEW_RULE);
+    expect(isError).toBe(true);
+    expect(data.error.details).toMatchObject({ rolledBack: true, configurationAsBefore: true });
+    expect(data.error.details.missing).toHaveLength(1);
+    expect(refs(h)).toEqual(ORIGINAL_REFS);
   });
 
   it('keeps terminal access switched on across the change', async () => {

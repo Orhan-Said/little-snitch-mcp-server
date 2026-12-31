@@ -36,7 +36,7 @@ const fail = (code, message) => {
 const [command, ...rest] = args;
 
 if (command === '--version') {
-  process.stdout.write('Version 6.5\n'); // OBSERVED
+  process.stdout.write(`Version ${settings.version ?? '6.5'}\n`); // OBSERVED on 6.5, 6.6 and 7.0
   process.exit(0);
 }
 if (command === 'log') {
@@ -185,6 +185,11 @@ switch (command) {
     // and it added a record for the user it acted for when there was none: root, unless "-u" named someone.
     if (!incoming.users.some((user) => Number(user.uid?.value ?? user.uid) === actingUser)) {
       incoming.users = [...incoming.users, { uid: actingUser, shortName: actingUser === 0 ? 'root' : 'user', fullName: 'Added by restore', defaults: {} }];
+    }
+    // What a real Little Snitch 7.0 did besides (seen on 2026-12-31): it left out a setting it no longer knows.
+    if (settings.version === '7.0') {
+      const { monitorMaxConnectionsInModel, ...known } = incoming.globalDefaults;
+      incoming.globalDefaults = known;
     }
     writeModel(incoming);
     break;

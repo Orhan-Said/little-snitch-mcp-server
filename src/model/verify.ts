@@ -28,12 +28,13 @@ export const LITTLE_SNITCH_OWNED_SECTIONS = [
 
 /**
  * Preference keys that hold no policy and that Little Snitch rewrites while it
- * runs: the process id of an open window, the time of its last address
- * database check, the map position of the Network Monitor. The first four
- * were chosen from their names in a real configuration, not from watching them
- * change. The setup window's process id is new in 6.6, the other three are from
- * 6.5. The map position was seen to change: a restore wrote it back under a key
- * that starts with a small letter, so both spellings are listed.
+ * runs: the process id of an open window, the time and outcome of its last
+ * address database check, the map position of the Network Monitor. The first
+ * five were chosen from their names on a real Mac, not from watching them
+ * change. The setup window's process id is new in 6.6. "...CheckResult" was
+ * first seen in the preference listing of 7.0, where "...CheckFailed" from 6.5
+ * and 6.6 was gone. The map position was seen to change: a restore wrote it
+ * back under a key that starts with a small letter, so both spellings are listed.
  * Names are compared exactly, letter case included.
  * A difference in them alone is not a difference in the firewall.
  */
@@ -42,11 +43,23 @@ export const VOLATILE_PREFERENCE_KEYS = [
   'pidOfLSCShowingEndpointSecuritySetup',
   'ipAddressDatabaseLastUpdateCheck',
   'ipAddressDatabaseLastUpdateCheckFailed',
+  'ipAddressDatabaseLastUpdateCheckResult',
   'GeoViewMyLocationLatitude',
   'GeoViewMyLocationLongitude',
   'geoViewMyLocationLatitude',
   'geoViewMyLocationLongitude',
 ] as const;
+
+/**
+ * Global preference keys that a newer Little Snitch no longer knows and leaves
+ * out when it restores a configuration. On a Mac that was upgraded from 6 to
+ * 7.0, "monitorMaxConnectionsInModel" survived the upgrade and was gone after
+ * the first restore, and no file of 7.0 names it (2026-12-31). From its name it
+ * limits what the Network Monitor holds.
+ * Only the loss of such a key is accepted, and it is reported in
+ * `rewrittenByLittleSnitch`. Another value, or a key that turns up, is a difference.
+ */
+export const DROPPED_PREFERENCE_KEYS = ['monitorMaxConnectionsInModel'] as const;
 
 export interface CompareOptions {
   /**
@@ -77,8 +90,9 @@ export interface Comparison {
   /** The group and profile differences in words, where they can be described. */
   readonly otherChanges: readonly string[];
   /**
-   * The sections of LITTLE_SNITCH_OWNED_SECTIONS that differ. They do not count
-   * for `ok`. They are named so that the person can see what was not compared.
+   * The sections of LITTLE_SNITCH_OWNED_SECTIONS that differ, and the keys of
+   * DROPPED_PREFERENCE_KEYS that are gone. They do not count for `ok`. They are
+   * named so that the person can see what was not compared.
    */
   readonly rewrittenByLittleSnitch: readonly string[];
 }
@@ -129,6 +143,18 @@ function withoutVolatilePreferences(model: JsonObject): JsonObject {
   };
 }
 
+/** The keys of DROPPED_PREFERENCE_KEYS that should be there and are not. */
+function droppedPreferences(expected: JsonObject, actual: JsonObject): readonly string[] {
+  const before = expected['globalDefaults'];
+  const after = actual['globalDefaults'];
+  return isObject(before) && isObject(after) ? DROPPED_PREFERENCE_KEYS.filter((key) => key in before && !(key in after)) : [];
+}
+
+function withoutGlobalPreferences(model: JsonObject, keys: readonly string[]): JsonObject {
+  const preferences = model['globalDefaults'];
+  return isObject(preferences) && keys.length > 0 ? { ...model, globalDefaults: without(preferences, keys) } : model;
+}
+
 function differingKeys(label: string, expected: JsonValue | undefined, actual: JsonValue | undefined): readonly string[] {
   if (!isObject(expected) || !isObject(actual)) {
     return canonical(expected) === canonical(actual) ? [] : [label];
@@ -170,14 +196,16 @@ export const OPAQUE_RULE_ENTRIES = 'rules (entries that are not rule objects)';
  * Compares the configuration Little Snitch reports with the one that was
  * intended. The comparison is strict: a rule nobody asked for, a field of a
  * written rule that came back different, and any change to preferences, rule
- * groups or profiles all count as a difference. Three things do not count:
+ * groups or profiles all count as a difference. Four things do not count:
  * the fields Little Snitch updates as traffic flows (a rule's last use and use
- * count), the sections listed in LITTLE_SNITCH_OWNED_SECTIONS, and the
- * preference keys listed in VOLATILE_PREFERENCE_KEYS. So this is not a
- * comparison of every byte, and the documentation must not call it one.
+ * count), the sections listed in LITTLE_SNITCH_OWNED_SECTIONS, the preference
+ * keys listed in VOLATILE_PREFERENCE_KEYS, and the loss of a key listed in
+ * DROPPED_PREFERENCE_KEYS. So this is not a comparison of every byte, and the
+ * documentation must not call it one.
  */
 export function compareModels(expectedModel: JsonObject, actualModel: JsonObject, options: CompareOptions = {}): Comparison {
-  const expected = withoutVolatilePreferences(expectedModel);
+  const dropped = droppedPreferences(expectedModel, actualModel);
+  const expected = withoutGlobalPreferences(withoutVolatilePreferences(expectedModel), dropped);
   const actual = withoutVolatilePreferences(actualModel);
   const written = new Set(options.written ?? []);
   const removed = new Set(options.removedRefs ?? []);
@@ -230,7 +258,10 @@ export function compareModels(expectedModel: JsonObject, actualModel: JsonObject
     changedSections: sections,
     changedPreferenceKeys: changedPreferenceKeys(expected, actual),
     otherChanges: describeGroupsAndProfiles(expected, actual),
-    rewrittenByLittleSnitch: LITTLE_SNITCH_OWNED_SECTIONS.filter((key) => canonical(expected[key]) !== canonical(actual[key])),
+    rewrittenByLittleSnitch: [
+      ...LITTLE_SNITCH_OWNED_SECTIONS.filter((key) => canonical(expected[key]) !== canonical(actual[key])),
+      ...dropped.map((key) => `globalDefaults.${key}`),
+    ],
   };
 }
 

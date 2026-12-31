@@ -310,6 +310,37 @@ describe('compareModels', () => {
     });
   });
 
+  it('ignores the outcome of the address database check, which Little Snitch 7 keeps under a new key', () => {
+    const text = serializeModel(sampleModel());
+    const withKey = (key: string, value: string) =>
+      parseModelText(text.replace('"ipAddressDatabaseLastUpdateCheck":816000000', `"ipAddressDatabaseLastUpdateCheck":816000000,"${key}":${value}`));
+    const outcome = 'ipAddressDatabaseLastUpdateCheckResult';
+    const same = { ok: true, changedSections: [], changedPreferenceKeys: [] };
+    expect(compareModels(sampleModel(), withKey(outcome, '1'))).toMatchObject(same);
+    expect(compareModels(withKey(outcome, '0'), withKey(outcome, '"failed"'))).toMatchObject(same);
+    // Whether the database is updated at all is the person's choice, so that key still counts.
+    expect(compareModels(sampleModel(), withKey('ipAddressDatabaseUpdateDisabled', 'true'))).toMatchObject({
+      ok: false,
+      changedPreferenceKeys: ['globalDefaults.ipAddressDatabaseUpdateDisabled'],
+    });
+  });
+
+  it('accepts that a setting Little Snitch 7 no longer knows is left out, and nothing else about it', () => {
+    const text = serializeModel(sampleModel());
+    const withLimit = (value: number) => parseModelText(text.replace('"activeSilentMode":0', `"activeSilentMode":0,"monitorMaxConnectionsInModel":${value}`));
+    const key = 'globalDefaults.monitorMaxConnectionsInModel';
+    expect(compareModels(withLimit(5000), sampleModel())).toMatchObject({ ok: true, changedSections: [], changedPreferenceKeys: [], rewrittenByLittleSnitch: [key] });
+    expect(compareModels(withLimit(5000), withLimit(5000))).toMatchObject({ ok: true, rewrittenByLittleSnitch: [] });
+    // Another value, or a setting that turns up, is still a difference.
+    expect(compareModels(withLimit(5000), withLimit(1))).toMatchObject({ ok: false, changedPreferenceKeys: [key] });
+    expect(compareModels(sampleModel(), withLimit(5000))).toMatchObject({ ok: false, changedPreferenceKeys: [key] });
+    // So is any other setting that is left out.
+    expect(compareModels(sampleModel(), parseModelText(text.replace('"networkFilterEnabled":true,', '')))).toMatchObject({
+      ok: false,
+      changedPreferenceKeys: ['globalDefaults.networkFilterEnabled'],
+    });
+  });
+
   it('ignores only the parts Little Snitch keeps for itself', () => {
     const before = sampleModel();
     const after = parseModelText(

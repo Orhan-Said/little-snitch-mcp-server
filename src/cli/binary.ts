@@ -91,7 +91,7 @@ export function createBinaryChecker(cliPath: string, exec: ExecFn, statFile: Sta
     const check = await inspect(true);
     if (!check.exists) {
       throw new LittleSnitchError('not-installed', check.problems.join(' '), {
-        remedy: 'Install Little Snitch 6 from https://obdev.at/littlesnitch, or set the CLI path if it lives elsewhere.',
+        remedy: 'Install Little Snitch from https://obdev.at/littlesnitch, or set the CLI path if it lives elsewhere.',
       });
     }
     if (check.problems.length > 0) {

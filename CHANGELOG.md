@@ -6,6 +6,14 @@ Added:
 
 - `--list-tools-only` (`LITTLE_SNITCH_MCP_LIST_TOOLS_ONLY`) starts the server on any system, lists its tools and runs none of them. It is for directories such as Glama that inspect a server in a Linux container. Without it the server still refuses to start away from macOS. `docs/glama.md` has the settings for Glama.
 
+Fixed:
+
+- On a Mac upgraded from Little Snitch 6 to 7, the first rule change could fail and be undone. Little Snitch 7 leaves a setting from version 6, `monitorMaxConnectionsInModel`, out of the first configuration it restores, and the server took that for damage. It now accepts the loss of that one setting and names it in the result under `rewrittenByLittleSnitch`. This happened on a real Little Snitch 7.0.
+- The comparison after a change leaves out `ipAddressDatabaseLastUpdateCheckResult`, a preference key first seen in Little Snitch 7.0. From its name it holds the outcome of the last address database check. It was not seen to change.
+- The message for a Mac without Little Snitch no longer asks for version 6.
+
+Checked on Little Snitch 7.0 and macOS 27.2: reading, and adding and removing a rule. `docs/design.md` has the details.
+
 ## 0.2.3 (2026-12-30)
 
 Fixed:

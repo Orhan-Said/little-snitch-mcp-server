@@ -19,7 +19,7 @@ const DRY_RUN = z.boolean().optional().describe('When true, nothing is changed: 
 const APPROVAL =
   'The person at the Mac approves each change in the macOS administrator dialog, which states the change, unless they switched that off. ' +
   'Afterwards the configuration is read back and every rule, rule group, profile and preference is compared; if anything differs from what was intended, the change is undone. ' +
-  'In the result, rewrittenByLittleSnitch names bookkeeping sections Little Snitch changed by itself, which are not compared, and warnings lists anything the person should know.';
+  'In the result, rewrittenByLittleSnitch names bookkeeping sections Little Snitch changed by itself and outdated settings it left out, which do not count as a difference, and warnings lists anything the person should know.';
 
 const one = (warning: string | undefined): readonly string[] => (warning === undefined ? [] : [warning]);
 

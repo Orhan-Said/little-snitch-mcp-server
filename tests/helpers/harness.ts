@@ -43,6 +43,8 @@ export interface HarnessOptions {
   readonly allow?: readonly Capability[] | 'all';
   readonly terminalAccess?: boolean;
   readonly root?: boolean;
+  /** The version the fake reports. '7.0' also makes a restore leave out what a real 7.0 left out. Default '6.5'. */
+  readonly version?: '6.5' | '7.0';
   /** How the fake answers each restore-model call, in order; later calls are accepted. */
   readonly restoreBehaviors?: readonly string[];
   readonly switchesDoNothing?: boolean;
@@ -89,6 +91,7 @@ export function installFake(root: string, options: HarnessOptions = {}): { reado
   write(
     'settings.json',
     JSON.stringify({
+      version: options.version ?? '6.5',
       terminalAccess: options.terminalAccess ?? true,
       root: options.root ?? true,
       restoreBehaviors: options.restoreBehaviors ?? [],

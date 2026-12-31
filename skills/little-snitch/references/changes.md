@@ -43,7 +43,7 @@ A change that went through has `applied: true` and how it was approved (`approve
 A result may also have:
 
 - `warnings`: things the person should know, for example that the change log could not be written, or that the server could not read one of Little Snitch's Security switches. Pass each one on.
-- `rewrittenByLittleSnitch`: sections Little Snitch changed by itself during the restore, such as `knownNEs` or `developerTeamNames`. The server does not compare them, so say that they changed.
+- `rewrittenByLittleSnitch`: what Little Snitch changed by itself during the restore, such as the sections `knownNEs` or `developerTeamNames`. `globalDefaults.monitorMaxConnectionsInModel` is a setting from version 6 that Little Snitch 7 leaves out of its first restore. None of this counts as a difference, so say that it changed.
 
 A profile switch whose result the configuration does not show answers "accepted" instead of "applied". Tell the person to check the active profile in Little Snitch.
 
