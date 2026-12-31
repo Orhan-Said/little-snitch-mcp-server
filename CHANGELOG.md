@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.4 (2026-12-31)
 
 Added:
 
@@ -12,7 +12,11 @@ Fixed:
 - After a change that could not be read back and was undone, `list_rules` could show the undone rule for up to 15 seconds. The firewall itself was right.
 - The message for a Mac without Little Snitch no longer asks for version 6.
 
-Checked on Little Snitch 7.0 and macOS 27.2: reading, and adding and removing a rule. `docs/design.md` has the details.
+Changed:
+
+- The README starts with what the server does, an example and the install steps, and covers Little Snitch 7.
+
+Checked on Little Snitch 7.0 and macOS 27.2, on a Mac upgraded from 6.6: reading, and adding and removing a rule. That run could not repeat the failure above, because the setting was already gone. `docs/design.md` has the details.
 
 ## 0.2.3 (2026-12-30)
 

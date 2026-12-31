@@ -2,7 +2,7 @@
 
 [Glama](https://glama.ai/mcp/servers/Orhan-Said/little-snitch-mcp-server) rates the tools of a server only after a Glama release. That is not a GitHub release: Glama builds the repository in a Linux container, starts the server there and lists its tools.
 
-Little Snitch runs on macOS only, so the server refuses to start anywhere else. `--list-tools-only` (or `LITTLE_SNITCH_MCP_LIST_TOOLS_ONLY=true`) is the one exception. With it the server starts on any system, lists its tools and runs none of them. Every call returns the error `list-tools-only`, on a Mac too, whatever other options say. npm has the option from the first version after 0.2.3. Glama builds from the repository, so it does not need a version on npm.
+Little Snitch runs on macOS only, so the server refuses to start anywhere else. `--list-tools-only` (or `LITTLE_SNITCH_MCP_LIST_TOOLS_ONLY=true`) is the one exception. With it the server starts on any system, lists its tools and runs none of them. Every call returns the error `list-tools-only`, on a Mac too, whatever other options say. npm has the option from version 0.2.4 on. Glama builds from the repository, so it does not need a version on npm.
 
 `glama.json` in the repository root names the maintainers.
 
