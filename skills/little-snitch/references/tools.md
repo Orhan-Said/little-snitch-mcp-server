@@ -38,7 +38,7 @@ Lists profiles and, when the configuration says so, which one is active. At most
 
 Summarizes Little Snitch's traffic history: which apps talked to which hosts, how many connections, how many were denied, bytes in and out. The default is the last 60 minutes, grouped by app and host.
 
-- `last_minutes`: the window ending now. Ignored when `from` is given.
+- `last_minutes`: the window ending now, at most 44,640 (31 days). Ignored when `from` is given.
 - `from` and `to`: ISO 8601 with a time zone, for example `2026-11-22T09:00:00+04:00`.
 - `app`: part of the executable path, ignoring case.
 - `host`: part of a host name or IP address.
