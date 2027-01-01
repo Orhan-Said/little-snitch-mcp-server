@@ -7,12 +7,12 @@
     "url": "https://github.com/Orhan-Said/little-snitch-mcp-server",
     "source": "github"
   },
-  "version": "0.2.4",
+  "version": "0.2.5",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "little-snitch-mcp-server",
-      "version": "0.2.4",
+      "version": "0.2.5",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"

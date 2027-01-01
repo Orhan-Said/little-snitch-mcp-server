@@ -105,7 +105,7 @@ Claude Desktop, in `~/Library/Application Support/Claude/claude_desktop_config.j
   "mcpServers": {
     "little-snitch": {
       "command": "npx",
-      "args": ["-y", "little-snitch-mcp-server@0.2.4"]
+      "args": ["-y", "little-snitch-mcp-server@0.2.5"]
     }
   }
 }
@@ -114,13 +114,13 @@ Claude Desktop, in `~/Library/Application Support/Claude/claude_desktop_config.j
 Claude Code:
 
 ```bash
-claude mcp add little-snitch -- npx -y little-snitch-mcp-server@0.2.4
+claude mcp add little-snitch -- npx -y little-snitch-mcp-server@0.2.5
 ```
 
 Codex:
 
 ```bash
-codex mcp add little-snitch -- npx -y little-snitch-mcp-server@0.2.4
+codex mcp add little-snitch -- npx -y little-snitch-mcp-server@0.2.5
 ```
 
 The examples name a version on purpose. This server can change your firewall, so a new version should run only when you choose it. Without a version, `npx` may start a newer release the next time your client starts. To update, read the [changelog](CHANGELOG.md) and change the number.
@@ -172,7 +172,7 @@ By default the server offers reading tools only. The tools that change something
 For example, in the Claude Desktop config:
 
 ```json
-"args": ["-y", "little-snitch-mcp-server@0.2.4", "--allow", "switches,rules"]
+"args": ["-y", "little-snitch-mcp-server@0.2.5", "--allow", "switches,rules"]
 ```
 
 With the plugin:
@@ -186,7 +186,7 @@ With the plugin:
   ```
 
   ```bash
-  codex mcp add little-snitch-changes -- npx -y little-snitch-mcp-server@0.2.4 --allow switches,rules
+  codex mcp add little-snitch-changes -- npx -y little-snitch-mcp-server@0.2.5 --allow switches,rules
   ```
 
 Two settings remove the approval for changes. Use them only if that is what you want:
@@ -284,6 +284,7 @@ The server tells the assistant that process paths, host names and rule notes are
 - The wait after a timeout is kept in the server's memory. If you restart the server, the wait is gone, and only the look at the list of running programs protects the next change.
 - New rules apply in all profiles. The server cannot put a rule into one profile or create a disabled rule, because the fields for that are not confirmed yet.
 - Built-in rule groups have no name in the configuration. The server knows the English names of two of them ("macOS Services", "iCloud Services"). A group or blocklist you named yourself is found by that name. The server shows other groups but cannot switch them.
+- `get_traffic` covers at most 31 days at once, and the server accepts at most 256 MB of history. Beyond that it returns an error, and you have to ask for a shorter window. A long window on a busy Mac can use a few gigabytes of memory for a moment.
 - The server cannot answer connection alerts, create profiles, subscribe to blocklists, change preferences or capture packets.
 - Little Snitch 5 and older are untested.
 
@@ -307,9 +308,10 @@ Read this before you rely on the server. Little Snitch's tool needs root and a s
 | Changing a rule, restoring a backup, switching rule groups and profiles | Against the simulator, which does on every restore what the real tool did |
 | Profiles | Against the simulator only. The real configuration had none, so their shape comes from older notes. |
 | Touch ID for sudo | Not run |
-| The Claude Code and Codex plugin | A test packs the package, unpacks it outside the repository and starts the server from there. `claude plugin validate` passes, and Claude Code 2.1.331 started the plugin's server read-only from a folder. Codex 0.170 installed it from a local marketplace into a throwaway settings folder. After 0.2.0 was published, both clients installed it from npm through the branch's marketplace, each in a throwaway settings folder: both kept the bundled dependencies, Claude Code's health check connected to the plugin's server, and the server started read-only from Codex's install. 0.2.1 was tried the same way before it was merged, with Claude Code 2.1.358 and Codex 0.180.0. Both connected to the server, which offered the nine reading tools, and `get_status` answered: in Codex through its app server, for Claude Code by calling the installed copy directly. A model session calling a tool through the plugin was not run. |
+| The Claude Code and Codex plugin | A test packs the package, unpacks it outside the repository and starts the server from there. `claude plugin validate` passes, and Claude Code 2.1.331 started the plugin's server read-only from a folder. Codex 0.170 installed it from a local marketplace into a throwaway settings folder. After 0.2.0 was published, both clients installed it from npm through the branch's marketplace, each in a throwaway settings folder: both kept the bundled dependencies, Claude Code's health check connected to the plugin's server, and the server started read-only from Codex's install. 0.2.1 was tried the same way before it was merged, with Claude Code 2.1.358 and Codex 0.180.0. Both connected to the server, which offered the nine reading tools, and `get_status` answered: in Codex through its app server, for Claude Code by calling the installed copy directly. With the released 0.2.4, Claude called `get_status` through the plugin installed in Claude Code, and it answered. No model session has called a tool through the Codex plugin. |
 | Little Snitch 6.6, macOS 27.2 | With 0.2.2: finding the tool, its version and signature, seeing that "Allow access via Terminal" is on, `get_log`, reading a real configuration of several hundred rules, the preference listing and the traffic history, and adding one rule and removing it again. All of it worked on the first attempt. 6.6 has one new preference key, which the comparison leaves out since 0.2.3. That was tested against the simulator's configuration only. The undo did not run on 6.6. |
 | Little Snitch 7.0, macOS 27.2 | On a Mac upgraded from 6.6, before 0.2.4 was released. All nine reading tools worked. Adding a rule failed on the first attempt, because Little Snitch 7.0 did not write back a setting from version 6. The undo put every rule back, but not that setting. With the code of 0.2.4, adding one rule and removing it again worked. The setting was already gone by then, so the fix itself was tested only against the simulator and against the two real configurations from before and after the failure. Changing a rule, restoring a backup, switching rule groups and profiles, and a fresh install of 7.0 were not tried. |
+| 31 days of traffic history | On Little Snitch 7.0. 0.2.4 ran out of memory and stopped. With the code of 0.2.5 the same question was answered. A test with 60,000 made-up rows and little memory repeats the failure. |
 
 The simulator follows Objective Development's documentation, the shape of a real Little Snitch 6.5 configuration, and for what that configuration did not contain, the format that the [torsday/little-snitch-mcp](https://github.com/torsday/little-snitch-mcp) project recorded from Little Snitch 6.3.3. Where your Little Snitch differs, the server reports what it could not read. It does not guess.
 

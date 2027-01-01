@@ -10,26 +10,31 @@ import { TRAFFIC_CSV } from './helpers/harness.js';
 
 describe('parseCsv', () => {
   it('splits plain records', () => {
-    expect(parseCsv('a,b,c\n1,2,3\n')).toEqual([['a', 'b', 'c'], ['1', '2', '3']]);
+    expect([...parseCsv('a,b,c\n1,2,3\n')]).toEqual([['a', 'b', 'c'], ['1', '2', '3']]);
   });
 
   it('handles quotes, doubled quotes, commas and line breaks inside a field', () => {
-    expect(parseCsv('name,note\n"Smith, J","said ""hi""\nthen left"\n')).toEqual([['name', 'note'], ['Smith, J', 'said "hi"\nthen left']]);
+    expect([...parseCsv('name,note\n"Smith, J","said ""hi""\nthen left"\n')]).toEqual([['name', 'note'], ['Smith, J', 'said "hi"\nthen left']]);
   });
 
   it('keeps empty fields, accepts CRLF and a missing final line break', () => {
-    expect(parseCsv('a,,c\r\n,,\r\nx,y,z')).toEqual([['a', '', 'c'], ['', '', ''], ['x', 'y', 'z']]);
+    expect([...parseCsv('a,,c\r\n,,\r\nx,y,z')]).toEqual([['a', '', 'c'], ['', '', ''], ['x', 'y', 'z']]);
+  });
+
+  it('keeps an empty last field and a quoted field the text breaks off in', () => {
+    expect([...parseCsv('a,b\nx,')]).toEqual([['a', 'b'], ['x', '']]);
+    expect([...parseCsv('a,"cut ""of')]).toEqual([['a', 'cut "of']]);
   });
 
   it('returns nothing for empty text', () => {
-    expect(parseCsv('')).toEqual([]);
-    expect(parseCsv('\n\n')).toEqual([]);
+    expect([...parseCsv('')]).toEqual([]);
+    expect([...parseCsv('\n\n')]).toEqual([]);
   });
 });
 
 describe('parseTraffic', () => {
   it('reads rows by header name whatever the column order', () => {
-    const rows = parseTraffic('connectCount,date,remoteHostname,byteCountIn\n3,2026-11-22 10:00:00,example.com,1024\n');
+    const rows = [...parseTraffic('connectCount,date,remoteHostname,byteCountIn\n3,2026-11-22 10:00:00,example.com,1024\n')];
     expect(rows).toEqual([
       {
         date: '2026-11-22 10:00:00', direction: '', uid: '', ipAddress: '', remoteHostname: 'example.com', protocol: '', port: '',
@@ -39,8 +44,8 @@ describe('parseTraffic', () => {
   });
 
   it('returns no rows for a header alone and for nothing at all', () => {
-    expect(parseTraffic(TRAFFIC_CSV.split('\n')[0] ?? '')).toEqual([]);
-    expect(parseTraffic('')).toEqual([]);
+    expect([...parseTraffic(TRAFFIC_CSV.split('\n')[0] ?? '')]).toEqual([]);
+    expect([...parseTraffic('')]).toEqual([]);
   });
 
   it('refuses text that is not the traffic log', () => {
@@ -49,7 +54,7 @@ describe('parseTraffic', () => {
 });
 
 describe('summarizeTraffic', () => {
-  const rows = parseTraffic(TRAFFIC_CSV);
+  const rows = [...parseTraffic(TRAFFIC_CSV)];
 
   it('names the responsible app when there is one, and the address when there is no host name', () => {
     expect(appOf(rows[2]!)).toBe('/Applications/Safari.app/Contents/MacOS/Safari');
@@ -69,6 +74,17 @@ describe('summarizeTraffic', () => {
   it('filters by host name or address', () => {
     expect(summarizeTraffic(rows, { host: '192.168', groupBy: 'host', sortBy: 'bytes', limit: 10 }).totals.rows).toBe(1);
     expect(summarizeTraffic(rows, { host: 'SLACK', groupBy: 'host', sortBy: 'bytes', limit: 10 }).totals.rows).toBe(3);
+  });
+
+  it('counts an app that used tens of thousands of ports without slowing down with each one', () => {
+    const header = 'date,port,connectCount,connectingExecutable\n';
+    const text = header + Array.from({ length: 40_000 }, (_, index) => `2026-11-22 10:00:00,${40_000 - index},1,/Applications/Sharing.app/Contents/MacOS/Sharing\n`).join('');
+    const started = performance.now();
+    const report = summarizeTraffic(parseTraffic(text), { groupBy: 'app', sortBy: 'connections', limit: 1 });
+    // Copying the set of ports for every row took many seconds. Linear work takes a few hundredths of one.
+    expect(performance.now() - started).toBeLessThan(2000);
+    expect(report.totals.connections).toBe(40_000);
+    expect(report.entries).toMatchObject([{ connections: 40_000, ports: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20'] }]);
   });
 
   it('returns the most recent raw rows when not grouping', () => {

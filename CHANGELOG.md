@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+Changed:
+
+- The package bundles MCP SDK 1.32.3 and `hono` 4.13.28. `hono` 4.13.28 has security fixes for web servers. This server does not run one: it talks to its client over stdin and stdout only.
+
+## 0.2.5 (2027-01-01)
+
+Fixed:
+
+- `get_traffic` could stop the server on a long window, and the client showed only "Connection closed". The server kept every row of the history in memory. For 31 days on a real Mac that took about 5.5 GB, more than Node allows. The server now reads one row at a time and keeps only the sums. The same question then took 2.4 GB.
+- Grouping traffic by app could take very long when one app used many ports. 40,000 rows with a different port each took 26 seconds. They now take a fraction of a second.
+- When the history is larger than the 256 MB the server accepts, the error now says to ask for a shorter window.
+
+Checked on Little Snitch 7.0 and macOS 27.2: the question that stopped 0.2.4 is answered, with the same totals that 0.2.4 gave when it was allowed more memory.
+
 ## 0.2.4 (2026-12-31)
 
 Added:
