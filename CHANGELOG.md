@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+Changed:
+
+- The package bundles MCP SDK 1.32.3 and `hono` 4.13.28. `hono` 4.13.28 has security fixes for web servers. This server does not run one: it talks to its client over stdin and stdout only.
+
 ## 0.2.5 (2027-01-01)
 
 Fixed:
