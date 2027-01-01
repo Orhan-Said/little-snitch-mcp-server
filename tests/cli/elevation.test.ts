@@ -273,6 +273,12 @@ describe('failures to run at all', () => {
     await expect(elevator.run([EXPORT], 'reason')).rejects.toMatchObject({ kind: 'timeout' });
   });
 
+  it('says to ask for a shorter window when the output is too large to take', async () => {
+    const { elevator } = setup({ mode: 'auto', responder: () => ({ code: null, overflow: true }) });
+    const rejected = expect(elevator.run([{ args: ['log-traffic'] }], 'reason')).rejects;
+    await rejected.toMatchObject({ kind: 'unexpected-output', remedy: 'If this was the traffic history, ask for a shorter window.' });
+  });
+
   it('reports a program that could not be started', async () => {
     const { elevator } = setup({ mode: 'none', responder: () => ({ code: null, spawnError: 'ENOENT' }) });
     await expect(elevator.run([EXPORT], 'reason')).rejects.toMatchObject({ kind: 'elevation-failed' });

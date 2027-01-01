@@ -65,7 +65,9 @@ function checkStarted(result: ExecResult, program: string): void {
     throw new LittleSnitchError('timeout', `${program} did not finish in time. If an approval prompt was open, it was not answered.`);
   }
   if (result.overflow) {
-    throw new LittleSnitchError('unexpected-output', 'The command produced more output than this server accepts.');
+    throw new LittleSnitchError('unexpected-output', 'The command produced more output than this server accepts.', {
+      remedy: 'If this was the traffic history, ask for a shorter window.',
+    });
   }
 }
 
